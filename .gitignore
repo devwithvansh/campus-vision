@@ -35,3 +35,7 @@ streaming/ffmpeg/*.dll
 Thumbs.db
 .vscode/
 .idea/
+
+.venv/
+.build-cache/
+offline-packages/

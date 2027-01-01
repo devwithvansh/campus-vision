@@ -36,7 +36,7 @@ class Settings:
     """Application runtime settings with offline-safe local defaults."""
 
     APP_NAME: str = "Campus Vision"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "1.1.0"
 
     # Network & Ports
     HOST: str = os.environ.get("CV_HOST", "127.0.0.1")

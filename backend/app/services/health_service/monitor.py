@@ -11,7 +11,8 @@ from typing import Any, Dict, Optional
 from app.core.config import settings
 from app.database.session import SessionLocal
 from app.models.entities import Camera
-from app.services.onvif_service.discovery import check_tcp_port
+from app.services.streaming_service.frames import decode
+from app.services.streaming_service.mediamtx import mediamtx_service as gateway
 from app.websocket.manager import ws_manager
 
 logger = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ class CameraHealthMonitor:
     def get_all_statuses(self) -> Dict[int, Dict[str, Any]]:
         return dict(self._statuses)
 
-    async def check_single_camera(self, camera_id: int) -> Dict[str, Any]:
+    async def check_single_camera(self, camera_id: int, automatic=False) -> Dict[str, Any]:
         db = SessionLocal()
         try:
             cam = db.query(Camera).filter(Camera.id == camera_id).first()
@@ -70,8 +71,22 @@ class CameraHealthMonitor:
                 await ws_manager.broadcast("camera-status", {"type": "camera_status", **self._statuses[cam.id]})
                 return self._statuses[cam.id]
 
-            self.set_status(cam.id, "connecting", "Checking connection...", retry_in=None)
-            ok, err = await asyncio.to_thread(check_tcp_port, cam.ip_address, cam.rtsp_port, 2.5)
+            if not cam.auto_reconnect and self.get_status(cam.id).get('failures') and automatic:
+                return self.get_status(cam.id)
+            ok = False
+            err = 'No decoded frame'
+            if not await gateway.is_running():
+                err = 'Streaming gateway unavailable'
+            else:
+                for profile in ('sub','main'):
+                    if await gateway.register_camera_path(cam,profile):
+                        path = gateway.get_stream_path_name(cam.id,profile)
+                        if await decode(gateway.find_ffmpeg(),path):
+                            ok = True
+                            break
+            db.refresh(cam)
+            if not cam.enabled:
+                return self.get_status(cam.id)
             if ok:
                 cam.last_connected_at = datetime.now(timezone.utc)
                 db.commit()
@@ -108,11 +123,9 @@ class CameraHealthMonitor:
                         self.set_status(did, "disabled", "Camera disabled", retry_in=None, failures=0)
 
                 now = time.time()
-                for cid in cam_ids:
-                    st = self.get_status(cid)
-                    if st.get("next_retry_at", 0.0) <= now:
-                        await self.check_single_camera(cid)
-                        await asyncio.sleep(0.05)
+                due = [cid for cid in cam_ids if self.get_status(cid).get("next_retry_at",0)<=now]
+                for offset in range(0,len(due),4):
+                    await asyncio.gather(*(self.check_single_camera(cid,True) for cid in due[offset:offset+4]))
 
                 await ws_manager.broadcast(
                     "system-status",

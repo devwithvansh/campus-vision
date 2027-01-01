@@ -136,7 +136,7 @@ async def _onvif_soap_call(url: str, body_xml: str, username: str, password: str
   <s:Body>{body_xml}</s:Body>
 </s:Envelope>"""
     headers = {"Content-Type": "application/soap+xml; charset=utf-8"}
-    async with httpx.AsyncClient(timeout=timeout, verify=False) as client:
+    async with httpx.AsyncClient(trust_env=False,timeout=timeout, verify=False) as client:
         resp = await client.post(url, content=envelope.encode("utf-8"), headers=headers)
         return resp.status_code, resp.text
 
@@ -405,25 +405,22 @@ async def run_camera_connection_test(req: CameraTestRequest) -> CameraTestResult
             stages=stages,
         )
 
+    from app.services.streaming_service.frames import preview
+    source = build_rtsp_url(addr,req.rtsp_port,main_path,req.username,req.password,req.protocol)
+    live = await preview(source,req.transport,timeout)
+    if live:
+        stages.append(TestStage(key="stream",label="Decoded video frame",status="ok"))
+        return CameraTestResult(success=True,status="online",message="Video frame verified",
+            detected_manufacturer=detected_mfg,detected_model=detected_model,
+            main_stream_path=main_path,sub_stream_path=sub_path,profiles=profiles,
+            preview_url=live,stages=stages)
+
     probe = await asyncio.to_thread(
         rtsp_describe_probe, addr, req.rtsp_port, main_path, req.username, req.password, min(timeout, 4.0)
     )
     if probe.get("ok"):
-        stages.append(TestStage(key="auth", label="Authenticating", status="ok", detail="Stream credentials accepted"))
-        stages.append(TestStage(key="stream", label="Establishing video connection", status="ok", detail="RTSP stream ready"))
-        return CameraTestResult(
-            success=True,
-            status="online",
-            message="Connection successful",
-            detected_manufacturer=detected_mfg,
-            detected_model=detected_model,
-            detected_codec=probe.get("codec") or "H.264",
-            detected_fps=probe.get("fps"),
-            main_stream_path=main_path,
-            sub_stream_path=sub_path,
-            profiles=profiles,
-            stages=stages,
-        )
+        return CameraTestResult(success=False,status="stream_error",error_code="NO_FRAME",
+            message="RTSP responded but no video frame decoded. Check MediaMTX, FFmpeg and the stream profile.",stages=stages)
 
     err_key = probe.get("error", "")
     if err_key in ("auth_failed", "auth_required"):

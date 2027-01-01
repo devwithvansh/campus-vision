@@ -8,7 +8,7 @@ block_cipher = None
 backend_dir = Path(SPECPATH)
 
 a = Analysis(
-    [str(backend_dir / 'app' / 'main.py')],
+    [str(backend_dir / "portable.py")],
     pathex=[str(backend_dir)],
     binaries=[],
     datas=[
@@ -52,11 +52,10 @@ a = Analysis(
     excludes=['tkinter', 'matplotlib', 'numpy', 'pandas', 'torch', 'tensorflow'],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
-    cipher=block_cipher,
     noarchive=False,
 )
 
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure)
 
 exe = EXE(
     pyz,
@@ -74,7 +73,6 @@ exe = EXE(
 coll = COLLECT(
     exe,
     a.binaries,
-    a.zipfiles,
     a.datas,
     strip=False,
     upx=False,

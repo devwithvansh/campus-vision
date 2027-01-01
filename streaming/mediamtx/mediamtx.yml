@@ -9,22 +9,35 @@ apiAddress: 127.0.0.1:9997
 
 # RTSP server
 rtsp: yes
-rtspAddress: :8554
-protocols: [tcp, udp]
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp, udp]
 
 # Low-latency HLS fallback
 hls: yes
-hlsAddress: :8888
+hlsAddress: 127.0.0.1:8888
 hlsVariant: lowLatency
-hlsSegmentCount: 4
+hlsSegmentCount: 7
 hlsSegmentDuration: 1s
 hlsPartDuration: 200ms
 
 # WebRTC (WHEP) — ZERO internet STUN/TURN servers required for local LAN
 webrtc: yes
-webrtcAddress: :8889
+webrtcAddress: 127.0.0.1:8889
 webrtcICEServers2: []
-webrtcLocalUDPAddress: :8189
+webrtcLocalUDPAddress: 127.0.0.1:8189
 
 # Dynamic paths are registered by the Campus Vision backend via local API
-paths: {}
+rtmp: no
+srt: no
+paths:
+  webcam:
+    source: publisher
+  verification:
+    source: publisher
+authInternalUsers:
+  - user: any
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: api
+      - action: read
+      - action: publish

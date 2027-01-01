@@ -49,7 +49,7 @@ class MediaMTXService:
 
     async def is_running(self) -> bool:
         try:
-            async with httpx.AsyncClient(timeout=1.5) as client:
+            async with httpx.AsyncClient(trust_env=False,timeout=1.5) as client:
                 resp = await client.get(f"{self.api_url}/v3/paths/list")
                 return resp.status_code == 200
         except Exception:
@@ -63,7 +63,7 @@ class MediaMTXService:
         active_paths = 0
         if running:
             try:
-                async with httpx.AsyncClient(timeout=2.0) as client:
+                async with httpx.AsyncClient(trust_env=False,timeout=2.0) as client:
                     resp = await client.get(f"{self.api_url}/v3/paths/list")
                     if resp.status_code == 200:
                         data = resp.json()
@@ -127,9 +127,15 @@ class MediaMTXService:
             "rtspTransport": transport,
         }
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
+            async with httpx.AsyncClient(trust_env=False,timeout=3.0) as client:
+                existing = await client.get(f"{self.api_url}/v3/config/paths/get/{path_name}")
+                if existing.status_code == 200:
+                    cfg=existing.json()
+                    if all(cfg.get(k)==v for k,v in payload.items()):
+                        return True
+                    return (await client.patch(f"{self.api_url}/v3/config/paths/patch/{path_name}",json=payload)).is_success
                 resp = await client.post(f"{self.api_url}/v3/config/paths/add/{path_name}", json=payload)
-                if resp.status_code == 200:
+                if resp.status_code in (200,201):
                     return True
                 # Already exists -> patch
                 resp2 = await client.patch(f"{self.api_url}/v3/config/paths/patch/{path_name}", json=payload)
@@ -141,7 +147,7 @@ class MediaMTXService:
     async def remove_camera_paths(self, camera_id: int) -> None:
         if not await self.is_running():
             return
-        async with httpx.AsyncClient(timeout=2.0) as client:
+        async with httpx.AsyncClient(trust_env=False,timeout=2.0) as client:
             for prof in ("main", "sub"):
                 path_name = self.get_stream_path_name(camera_id, prof)
                 try:

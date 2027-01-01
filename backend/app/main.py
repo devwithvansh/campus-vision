@@ -58,13 +58,23 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Register API routers
+# The local distribution never grants network clients implicit operator rights.
+@app.middleware("http")
+async def local_operator(request, call_next):
+    if request.client and request.client.host not in ("127.0.0.1","::1","testclient"):
+        return JSONResponse({"detail":"Local operator only"},status_code=403)
+    origin=request.headers.get("origin")
+    if request.url.hostname not in ("localhost","127.0.0.1","::1","testserver") or (origin and origin!=str(request.base_url).rstrip("/")):
+        return JSONResponse({"detail":"Invalid origin"},status_code=403)
+    return await call_next(request)
+
 app.include_router(cameras.router)
 app.include_router(groups.router)
 app.include_router(views.router)
@@ -74,6 +84,9 @@ app.include_router(system.router)
 
 @app.websocket("/ws/camera-status")
 async def ws_camera_status(websocket: WebSocket):
+    if websocket.client.host not in ("127.0.0.1","::1","testclient") or websocket.headers.get("origin","http://"+websocket.headers["host"])!="http://"+websocket.headers["host"]:
+        await websocket.close(code=1008)
+        return
     await ws_manager.connect("camera-status", websocket)
     try:
         # Send current snapshot immediately on connect
@@ -89,6 +102,9 @@ async def ws_camera_status(websocket: WebSocket):
 
 @app.websocket("/ws/system-status")
 async def ws_system_status(websocket: WebSocket):
+    if websocket.client.host not in ("127.0.0.1","::1","testclient") or websocket.headers.get("origin","http://"+websocket.headers["host"])!="http://"+websocket.headers["host"]:
+        await websocket.close(code=1008)
+        return
     await ws_manager.connect("system-status", websocket)
     try:
         while True:

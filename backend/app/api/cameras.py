@@ -198,6 +198,7 @@ async def create_camera(payload: CameraCreate, db: Session = Depends(get_db)):
     except Exception:
         pass
 
+    await health_monitor.check_single_camera(cam.id)
     return _serialize_camera(cam)
 
 
@@ -346,10 +347,11 @@ def enable_camera(camera_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/{camera_id}/disable", response_model=CameraOut)
-def disable_camera(camera_id: int, db: Session = Depends(get_db)):
+async def disable_camera(camera_id: int, db: Session = Depends(get_db)):
     cam = db.query(Camera).filter(Camera.id == camera_id).first()
     if not cam:
         raise HTTPException(status_code=404, detail="Camera not found")
+    await mediamtx_service.remove_camera_paths(camera_id)
     cam.enabled = False
     db.commit()
     db.refresh(cam)
@@ -381,8 +383,10 @@ async def get_camera_stream(
     cam = db.query(Camera).filter(Camera.id == camera_id).first()
     if not cam:
         raise HTTPException(status_code=404, detail="Camera not found")
+    if not cam.enabled:
+        raise HTTPException(409,"Camera disabled")
     prof = "sub" if profile == "sub" else "main"
-    host = request.url.hostname or "127.0.0.1"
+    host = "127.0.0.1"
     registered = await mediamtx_service.register_camera_path(cam, prof)
     urls = mediamtx_service.build_client_stream_urls(cam.id, prof, host=host)
     return {
@@ -457,3 +461,29 @@ async def bulk_import_cameras(payload: BulkImportRequest, db: Session = Depends(
         imported += 1
     db.commit()
     return {"imported": imported, "skipped": skipped, "errors": errors}
+
+@router.post("/import/preview")
+async def spreadsheet(request: Request):
+    from io import BytesIO, StringIO
+    import csv, zipfile
+    from openpyxl import load_workbook
+    raw=await request.body()
+    if len(raw)>2_000_000: raise HTTPException(413,"Maximum 2 MB")
+    try:
+        if raw.startswith(b"PK"):
+            if sum(i.file_size for i in zipfile.ZipFile(BytesIO(raw)).infolist())>16000000: raise ValueError()
+            book=load_workbook(BytesIO(raw),read_only=True,data_only=True)
+            rows=book.active.iter_rows(max_col=2,values_only=True)
+        else:
+            rows=csv.reader(StringIO(raw.decode("utf-8-sig")))
+        result=[]
+        for i,row in enumerate(rows):
+            if i>1000: raise ValueError()
+            if not row or not row[0]: continue
+            ip=str(row[0]).strip()
+            if i==0 and ip.lower().replace('_',' ') in ('ip','ip address'): continue
+            if not validate_camera_address(ip)[0]: raise ValueError()
+            result.append(ip+', '+(str(row[1] or '') if len(row)>1 else '').replace(',',' ').replace(chr(10),' '))
+        return result
+    except Exception:
+        raise HTTPException(422,"Expected up to 1000 rows of IP address, camera name")

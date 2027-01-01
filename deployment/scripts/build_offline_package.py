@@ -1,184 +1,101 @@
-"""Automated offline portable Windows package builder for Campus Vision."""
-from __future__ import annotations
-
+"""Build on Windows. Only the build host needs network access on first use."""
 import argparse
 import hashlib
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.request
 import zipfile
-from datetime import datetime, timezone
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.0.0"
-OUT_DIR = ROOT / "offline-packages"
+OUT = ROOT / 'offline-packages'
+CACHE = ROOT / '.build-cache'
+VERSION = '1.1.0'
+ARCHIVES = {
+    'mediamtx': ('https://github.com/bluenviron/mediamtx/releases/download/v1.12.3/mediamtx_v1.12.3_windows_amd64.zip',
+                 'd87b5080e5d2f2061b0ea6f4b64945d88ecf8053021b6a121a05b53adb57d3bb', ['mediamtx.exe']),
+    'ffmpeg': ('https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip',
+               '04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4',
+               ['ffmpeg.exe','ffprobe.exe'])
+}
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
 
+def engines(stage):
+    CACHE.mkdir(exist_ok=True)
+    for name,(url,sha,files) in ARCHIVES.items():
+        src=CACHE/url.split('/')[-1]
+        if not src.exists() or digest(src)!=sha:
+            print('Fetching', name, flush=True)
+            urllib.request.urlretrieve(url,src)
+        if digest(src)!=sha:
+            raise ValueError('Archive checksum mismatch: '+name)
+        target=stage/'streaming'/name
+        target.mkdir(parents=True,exist_ok=True)
+        with zipfile.ZipFile(src) as z:
+            for item in files+['LICENSE']:
+                entry,=[n for n in z.namelist() if Path(n).name==item]
+                (target/item).write_bytes(z.read(entry))
+        (target/'SOURCE.txt').write_text(url+'\nSHA256 '+sha)
+    shutil.copy2(ROOT/'streaming/mediamtx/mediamtx.yml',stage/'streaming/mediamtx')
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def run(*args,cwd=ROOT):
+    subprocess.run(list(map(str,args)),check=True,cwd=cwd)
 
+def verify(archive):
+    with tempfile.TemporaryDirectory(prefix='Campus Vision verification ') as tmp:
+        with zipfile.ZipFile(archive) as z:
+            if z.testzip(): raise ValueError('ZIP CRC failure')
+            z.extractall(tmp)
+        root=Path(tmp)/'CampusVision'
+        expected=json.loads((root/'manifest.json').read_text())['files']
+        for file,checksum in expected.items():
+            if digest(root/file)!=checksum: raise ValueError(file)
+        # Always verify a clean database, never import migration data in a test.
+        run(root/'application/CampusVision-Server.exe','verify',cwd=root)
+        print('Verified extracted ZIP:',archive)
 
-def build_frontend() -> Path:
-    print("[03/15] Building production frontend...")
-    fe_dir = ROOT / "frontend"
-    npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
-    subprocess.check_call([npm_cmd, "run", "build"], cwd=str(fe_dir))
-    dist = fe_dir / "dist"
-    if not (dist / "index.html").exists():
-        raise RuntimeError("Frontend build failed: dist/index.html missing.")
-    return dist
-
-
-def build_backend_exe() -> Path:
-    print("[04/15] Packaging standalone backend with PyInstaller...")
-    be_dir = ROOT / "backend"
-    spec = be_dir / "CampusVision-Server.spec"
-    subprocess.check_call([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", str(spec)], cwd=str(be_dir))
-    exe_dir = be_dir / "dist" / "CampusVision-Server"
-    if not (exe_dir / "CampusVision-Server.exe").exists():
-        raise RuntimeError("PyInstaller build failed: CampusVision-Server.exe missing.")
-    return exe_dir
-
-
-def stage_package(mode: str) -> Path:
-    stage = ROOT / "temporary" / f"stage_{mode}"
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage.mkdir(parents=True, exist_ok=True)
-
-    fe_dist = build_frontend()
-    be_exe_dir = build_backend_exe()
-
-    # Application directory
-    app_dir = stage / "application"
-    shutil.copytree(be_exe_dir, app_dir)
-    shutil.copytree(fe_dist, app_dir / "frontend")
-
-    # Streaming engine directory
-    print("[07/15] Bundling MediaMTX & FFmpeg templates...")
-    shutil.copytree(ROOT / "streaming", stage / "streaming", dirs_exist_ok=True)
-
-    # Root launcher scripts
-    print("[11/15] Copying Windows launcher scripts...")
-    for script in (
-        "Start-CampusVision.bat",
-        "Stop-CampusVision.bat",
-        "Restart-CampusVision.bat",
-        "Verify-Installation.bat",
-        "Backup-Configuration.bat",
-        "Restore-Configuration.bat",
-        "Create-Desktop-Shortcut.bat",
-        "Enable-AutoStart.bat",
-        "Disable-AutoStart.bat",
-    ):
-        src = ROOT / script
-        if src.exists():
-            shutil.copy2(src, stage / script)
-
-    # Empty clean data dirs for fresh; include DB for migration
-    for d in ("data/database", "data/configuration", "data/security", "data/backups", "data/saved-views", "logs", "temporary"):
-        (stage / d).mkdir(parents=True, exist_ok=True)
-
-    if mode == "migration":
-        print("[09/15] Including existing database & configuration...")
-        src_data = ROOT / "data"
-        if (src_data / "database").exists():
-            shutil.copytree(src_data / "database", stage / "data" / "database", dirs_exist_ok=True)
-        if (src_data / "configuration").exists():
-            shutil.copytree(src_data / "configuration", stage / "data" / "configuration", dirs_exist_ok=True)
-
-    # Documentation
-    if (ROOT / "docs").exists():
-        shutil.copytree(ROOT / "docs", stage / "documentation", dirs_exist_ok=True)
-    if (ROOT / "README.md").exists():
-        shutil.copy2(ROOT / "README.md", stage / "README.md")
-
-    # READ-ME-FIRST.txt
-    (stage / "READ-ME-FIRST.txt").write_text(
-        "CAMPUS VISION - PORTABLE OFFLINE INSTALLATION\n"
-        "==============================================\n\n"
-        "1. Extract this folder anywhere (e.g. D:\\CampusVision\\).\n"
-        "2. Double-click Start-CampusVision.bat\n"
-        "3. The browser opens automatically to http://127.0.0.1:8080\n"
-        "4. No Python, Node.js, or internet connection required.\n",
-        encoding="utf-8",
-    )
-
-    # Manifest
-    print("[14/15] Creating distribution manifest...")
-    files_meta = []
-    for p in stage.rglob("*"):
-        if p.is_file():
-            files_meta.append({"path": p.relative_to(stage).as_posix(), "size": p.stat().st_size})
-    (stage / "manifest.json").write_text(
-        json.dumps(
-            {
-                "app": "Campus Vision",
-                "version": VERSION,
-                "mode": mode,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "file_count": len(files_meta),
-                "files": files_meta,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-    return stage
-
-
-def compress_package(stage: Path, mode: str) -> Path:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    label = {"fresh": "Fresh", "migration": "Migration", "update": "Update"}.get(mode, mode.title())
-    zip_path = OUT_DIR / f"CampusVision-{label}-v{VERSION}-x64.zip"
-    print(f"[15/15] Compressing final ZIP package -> {zip_path.name} ...")
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for p in stage.rglob("*"):
-            if p.is_file():
-                zf.write(p, arcname=f"CampusVision/{p.relative_to(stage).as_posix()}")
-
-    digest = sha256_file(zip_path)
-    (OUT_DIR / "checksums.txt").write_text(f"{digest}  {zip_path.name}\n", encoding="utf-8")
-    size_mb = zip_path.stat().st_size / (1024 * 1024)
-    print(f"\n[SUCCESS] Package created: {zip_path}")
-    print(f"          Size: {size_mb:.2f} MB")
-    print(f"          SHA-256: {digest}")
-    return zip_path
-
-
-def verify_packages() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    zips = list(OUT_DIR.glob("*.zip"))
-    if not zips:
-        print("[INFO] No offline ZIP packages found in offline-packages/.")
+def build(mode):
+    OUT.mkdir(exist_ok=True)
+    if mode=='verify':
+        archives=list(OUT.glob('*.zip'))
+        if not archives: raise FileNotFoundError('No packages to verify')
+        for archive in archives: verify(archive)
         return
-    for z in zips:
-        with zipfile.ZipFile(z, "r") as zf:
-            bad = zf.testzip()
-            names = set(zf.namelist())
-            has_exe = "CampusVision/application/CampusVision-Server.exe" in names
-            has_fe = "CampusVision/application/frontend/index.html" in names
-            has_bat = "CampusVision/Start-CampusVision.bat" in names
-            print(f"[CHECK] {z.name} | CRC={'PASS' if bad is None else 'FAIL'} | EXE={has_exe} | FE={has_fe} | BAT={has_bat}")
+    run('npm.cmd','ci','--prefer-offline','--no-audit',cwd=ROOT/'frontend')
+    for script in ('test','build'): run('npm.cmd','run',script,cwd=ROOT/'frontend')
+    run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','CampusVision-Server.spec',cwd=ROOT/'backend')
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        root=Path(tmp)/'CampusVision'
+        engines(root)
+        app=root/'application'
+        shutil.copytree(ROOT/'backend/dist/CampusVision-Server',app)
+        shutil.copytree(ROOT/'frontend/dist',app/'frontend')
+        for file in ROOT.glob('*.bat'):
+            if file.name!='Build-Offline-Package.bat': shutil.copy2(file,root)
+        shutil.copytree(ROOT/'docs',root/'docs')
+        shutil.copy2(ROOT/'docs/OFFLINE.md',root/'READ-ME-FIRST.txt')
+        if mode=='migration':
+            run(sys.executable,ROOT/'backend/portable.py','export',root/'migration.cvb')
+        manifest=dict(version=VERSION,mode=mode,files={p.relative_to(root).as_posix():digest(p) for p in root.rglob('*') if p.is_file()})
+        (root/'manifest.json').write_text(json.dumps(manifest,indent=2))
+        name=f'CampusVision-{mode.title()}-v{VERSION}-x64.zip'
+        archive=Path(tmp)/name
+        with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
+            for p in root.rglob('*'):
+                if p.is_file(): z.write(p,p.relative_to(tmp))
+        verify(archive)
+        dest=OUT/name
+        archive.replace(dest)
+        dest.with_suffix('.sha256').write_text(digest(dest)+'  '+name+'\n')
+        print('READY:',dest,dest.stat().st_size,'bytes')
 
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["fresh", "migration", "update", "verify"], required=True)
-    args = parser.parse_args()
-    if args.mode == "verify":
-        verify_packages()
-    else:
-        stage = stage_package(args.mode)
-        compress_package(stage, args.mode)
-
-
-if __name__ == "__main__":
-    main()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--mode',choices=['fresh','migration','update','verify'],required=True)
+    build(parser.parse_args().mode)

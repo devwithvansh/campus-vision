@@ -1,4 +1,13 @@
 @echo off
-call "%~dp0Stop-CampusVision.bat"
-timeout /t 2 /nobreak >nul
-call "%~dp0Start-CampusVision.bat"
+setlocal
+cd /d "%~dp0"
+if exist "application\CampusVision-Server.exe" (
+  "application\CampusVision-Server.exe" restart
+) else (
+  python backend\portable.py restart
+)
+if errorlevel 1 (
+  echo Operation failed. Check logs.
+  pause
+  exit /b 1
+)
