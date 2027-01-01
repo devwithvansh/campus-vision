@@ -1,3 +1,17 @@
+import Hls from 'hls.js';
+function VerifiedPreview({url}:{url:string}){
+  const ref=React.useRef<HTMLVideoElement>(null);
+  const [error,setError]=React.useState(false);
+  React.useEffect(()=>{
+    const el=ref.current!;
+    if(!Hls.isSupported()){el.src=url;return;}
+    const h=new Hls({lowLatencyMode:true});
+    h.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)setError(true)});
+    h.loadSource(url); h.attachMedia(el);
+    return ()=>h.destroy();
+  },[url]);
+  return error?<span>Preview unavailable or expired. Test again.</span>:<video controls muted autoPlay playsInline ref={ref} className="w-full h-full object-contain"/>;
+}
 import React, { useEffect, useState } from 'react';
 import {
   X,
@@ -130,7 +144,10 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
         custom_stream_url: '',
       });
     }
-  }, [isOpen, editingCamera, groups]);
+    if(!editingCamera && location.search==='?webcam=1'){
+      setForm(f=>({...f,ip_address:'127.0.0.1',camera_name:'HP TrueVision HD Camera',manufacturer:'Generic RTSP',rtsp_port:8554,main_stream_path:'/webcam',sub_stream_path:'/webcam'}))
+    }
+  }, [isOpen, editingCamera, groups.length]);
 
   if (!isOpen) return null;
 
@@ -168,8 +185,8 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
         rtsp_port: Number(form.rtsp_port) || 554,
         onvif_port: Number(form.onvif_port) || 80,
         channel: Number(form.channel) || 1,
-        main_stream_path: form.main_stream_path,
-        sub_stream_path: form.sub_stream_path,
+        main_stream_path: tab==='quick' && form.manufacturer==='Hikvision' ? '' : form.main_stream_path,
+        sub_stream_path: tab==='quick' && form.manufacturer==='Hikvision' ? '' : form.sub_stream_path,
         custom_stream_url: form.custom_stream_url || undefined,
         transport: form.transport,
         connection_timeout: Number(form.connection_timeout) || 10,
@@ -195,6 +212,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
       setErrorMsg('Camera IP address is required.');
       return;
     }
+    if(!isEdit && !testResult?.success && !confirm('Video has not been verified. Save this configuration anyway?'))return;
     setSaving(true);
     setErrorMsg('');
     try {
@@ -314,7 +332,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                       value={form.ip_address}
                       onChange={(e) => setForm((f) => ({ ...f, ip_address: e.target.value }))}
                       placeholder="192.168.1.125"
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[14px] font-mono text-[#F1F5F9] placeholder-[#475569] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[14px] font-mono text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
                     />
                   </div>
                 </div>
@@ -327,7 +345,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                     value={form.camera_name}
                     onChange={(e) => setForm((f) => ({ ...f, camera_name: e.target.value }))}
                     placeholder="West Gate Entry"
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[14px] text-[#F1F5F9] placeholder-[#475569] focus:outline-none focus:border-[#1E7CF5]"
+                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[14px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
                   />
                 </div>
 
@@ -340,7 +358,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                       value={form.username}
                       onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
                       placeholder="operator"
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#475569] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
                     />
                   </div>
                   <div>
@@ -353,7 +371,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                         value={form.password}
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                         placeholder={isEdit && editingCamera?.has_credentials ? '••••••••' : 'Enter password'}
-                        className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-3.5 pr-9 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#475569] focus:outline-none focus:border-[#1E7CF5]"
+                        className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-3.5 pr-9 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
                       />
                       <button
                         type="button"
@@ -414,19 +432,8 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                       <Loader2 className="w-7 h-7 animate-spin text-[#1E7CF5]" />
                       <span className="text-[12px]">Probing camera stream...</span>
                     </div>
-                  ) : testResult?.success ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-[#08131E] text-center px-4">
-                      <CheckCircle2 className="w-9 h-9 text-[#22C58B] mb-2" />
-                      <div className="text-[13px] font-medium text-[#F1F5F9]">
-                        Stream Verified &amp; Ready
-                      </div>
-                      <div className="text-[11px] font-mono text-[#94A3B8] mt-1">
-                        {testResult.main_stream_path}
-                      </div>
-                      <button className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/50 text-white/80">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  ) : testResult?.success && testResult.preview_url ? (
+                    <VerifiedPreview key={testResult.preview_url} url={testResult.preview_url}/>
                   ) : testResult && !testResult.success ? (
                     <div className="w-full h-full flex flex-col items-center justify-center px-5 text-center">
                       <AlertCircle className="w-8 h-8 text-[#EF5350] mb-2" />
@@ -666,6 +673,18 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                 <div>
                   <label className="block text-[12px] text-[#CBD5E1] mb-1">Main stream path</label>
                   <input
+                    onPaste={e=>{
+                      const text=e.clipboardData.getData('text').trim();
+                      if(!/^rtsps?:/i.test(text))return;
+                      e.preventDefault();
+                      try{
+                        const u=new URL(text);
+                        if(u.username||u.password)throw Error();
+                        setForm(f=>({...f,ip_address:u.hostname,protocol:u.protocol==='rtsp:'?'RTSP':'RTSPS',rtsp_port:Number(u.port||554),main_stream_path:u.pathname+u.search,sub_stream_path:u.pathname+u.search}));
+                        setTestResult(null)
+                      }catch{setErrorMsg('Paste an RTSP URL without credentials. Enter credentials separately.')}
+                    }}
+                    title="Paste an RTSP URL without credentials to fill the host and port"
                     value={form.main_stream_path}
                     onChange={(e) => setForm((f) => ({ ...f, main_stream_path: e.target.value }))}
                     className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9]"

@@ -197,7 +197,7 @@ export const CameraManagementView: React.FC<Props> = ({ cameras, groups, onRefre
       </div>
 
       {/* Main Table / Card View */}
-      {viewMode === 'table' ? (
+      {!filtered.length ? <section className="flex-1 grid place-content-center text-center text-slate-400"><h3 className="text-xl text-white mb-2">{cameras.length?'No matching cameras':'No cameras connected yet'}</h3>{cameras.length?'Try clearing the search and filters.':'Use Add Camera or import a CSV or Excel file to get started.'}</section> : viewMode === 'table' ? (
         <div className="flex-1 overflow-auto bg-[#0D131C] border border-[#1A2430] rounded-xl">
           <table className="w-full text-left border-collapse">
             <thead>

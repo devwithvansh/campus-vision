@@ -129,7 +129,7 @@ export const useAppStore = create<AppState>((set) => ({
   expandedCameraId: null,
   tileGap: 6,
   tileRadius: 8,
-  fitMode: 'fill',
+  fitMode: 'fit',
   sidebarOpen: false,
   fullscreenMode: false,
   controlsHidden: false,
@@ -230,6 +230,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((s) => ({
       slideshow: {
         ...s.slideshow,
+        currentSlide: 0,
         enabled: true,
         paused: false,
         remainingSeconds: s.slideshow.intervalSeconds,

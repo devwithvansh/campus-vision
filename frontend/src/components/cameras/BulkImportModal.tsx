@@ -83,6 +83,13 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
             <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
               IP addresses (one per line, optional CSV format: <span className="font-mono text-[#94A3B8]">192.168.1.101, Main Gate</span>)
             </label>
+            <input className="my-2 block text-xs" type="file" accept=".csv,.xlsx" onChange={async e=>{
+              const f=e.target.files?.[0];if(!f)return;
+              try{const r=await fetch('/api/cameras/import/preview',{method:'POST',body:f});
+                if(!r.ok)throw Error('Use CSV or XLSX with IP address and camera name in the first two columns');
+                setIpText((await r.json()).join('\n'))
+              }catch(err){addToast({type:'error',title:String(err)})}
+            }}/>
             <textarea
               value={ipText}
               onChange={(e) => setIpText(e.target.value)}

@@ -1,3 +1,4 @@
+import {sequence} from './utils/rotation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -137,81 +138,49 @@ export function App() {
     return base;
   }, [allCameras, activeGroupFilter, selectedCameraIds, customOrder]);
 
-  // Compute slideshow slides
-  const perScreen = slideshow.enabled
-    ? Math.max(1, slideshow.camerasPerScreen)
-    : layoutCount === 0
-    ? Math.max(1, poolCameras.length)
-    : layoutCount;
-
-  const totalSlides = useMemo(() => {
-    const src =
-      slideshow.enabled && slideshow.skipOffline
-        ? poolCameras.filter((c) => (c.is_demo ? c.status : statusOverrides[c.id]?.status || c.status) === 'online')
-        : poolCameras;
-    if (src.length === 0) return 1;
-    if (slideshow.mode === 'pinned') {
-      const pinned = slideshow.pinnedCameraIds.filter((id) => src.some((c) => c.id === id));
-      const rotatingSlots = Math.max(1, perScreen - pinned.length);
-      const rotatingPool = src.filter((c) => !pinned.includes(c.id));
-      return Math.max(1, Math.ceil(rotatingPool.length / rotatingSlots));
+  const source = allCameras.filter(c=>{
+    if(slideshow.source==='selected' && selectedCameraIds.length && !selectedCameraIds.includes(c.id)) return false;
+    if(slideshow.source==='group' && activeGroupFilter!=='all' && (c.group_name||'Ungrouped')!==activeGroupFilter) return false;
+    return !slideshow.skipOffline || (c.is_demo?c.status:statusOverrides[c.id]?.status||c.status)==='online';
+  });
+  const signature=JSON.stringify([source.map(c=>c.id),savedViews,slideshow.mode,slideshow.camerasPerScreen,slideshow.slideStep,slideshow.intervalSeconds,slideshow.pinnedCameraIds,slideshow.playlist,slideshow.enabled]);
+  const slides=useMemo(()=>slideshow.enabled?sequence(source,slideshow,savedViews):[],[signature]);
+  const totalSlides=Math.max(1,slides.length);
+  const current=slides[slideshow.currentSlide%totalSlides];
+  const activeGeometry=slideshow.enabled?current?.view?.layout_configuration:activeCustomLayout;
+  const expanded=allCameras.find(c=>c.id===expandedCameraId);
+  const displayedCameras: Camera[]=expanded?[expanded]:slideshow.enabled?(current?.cameras||[]):
+    activeCustomLayout?activeCustomLayout.tiles.map(t=>allCameras.find(c=>c.id===t.cameraId)).filter((c):c is Camera=>!!c):
+    poolCameras.slice(0,layoutCount||poolCameras.length);
+  useEffect(()=>{
+    if(current) updateSlideshow({remainingSeconds:current.duration});
+  },[slideshow.currentSlide,current?.duration]);
+  useEffect(()=>{
+    if(location.search==='?webcam=1'){
+      useAppStore.getState().setAddCameraModalOpen(true);
     }
-    return Math.max(1, Math.ceil(src.length / perScreen));
-  }, [poolCameras, slideshow, perScreen, statusOverrides]);
-
-  const displayedCameras = useMemo(() => {
-    if (expandedCameraId !== null) {
-      const exp = allCameras.find((c) => c.id === expandedCameraId);
-      if (exp) return [exp];
-    }
-    if (activeCustomLayout && !slideshow.enabled) {
-      return activeCustomLayout.tiles
-        .map((t) => allCameras.find((c) => c.id === t.cameraId))
-        .filter((c): c is Camera => Boolean(c));
-    }
-    const src =
-      slideshow.enabled && slideshow.skipOffline
-        ? poolCameras.filter((c) => (c.is_demo ? c.status : statusOverrides[c.id]?.status || c.status) === 'online')
-        : poolCameras;
-
-    if (!slideshow.enabled) {
-      if (layoutCount === 0) return src;
-      return src.slice(0, layoutCount);
-    }
-
-    const slideIdx = slideshow.currentSlide % Math.max(1, totalSlides);
-    if (slideshow.mode === 'single') {
-      return src.length ? [src[slideIdx % src.length]] : [];
-    }
-    if (slideshow.mode === 'pinned') {
-      const pinnedCams = src.filter((c) => slideshow.pinnedCameraIds.includes(c.id));
-      const rotatingPool = src.filter((c) => !slideshow.pinnedCameraIds.includes(c.id));
-      const slots = Math.max(0, perScreen - pinnedCams.length);
-      const start = (slideIdx * Math.max(1, slots)) % Math.max(1, rotatingPool.length);
-      return [...pinnedCams, ...rotatingPool.slice(start, start + slots)];
-    }
-    if (slideshow.mode === 'sliding') {
-      const step = Math.max(1, slideshow.slideStep);
-      const start = (slideIdx * step) % Math.max(1, src.length);
-      const out: Camera[] = [];
-      for (let i = 0; i < Math.min(perScreen, src.length); i++) {
-        out.push(src[(start + i) % src.length]);
-      }
-      return out;
-    }
-    const start = slideIdx * perScreen;
-    return src.slice(start, start + perScreen);
-  }, [
-    allCameras,
-    poolCameras,
-    expandedCameraId,
-    activeCustomLayout,
-    slideshow,
-    layoutCount,
-    totalSlides,
-    perScreen,
-    statusOverrides,
-  ]);
+  },[]);
+  useEffect(()=>{
+    let cancelled=false,off=()=>{},timer=0;
+    const keys=['layoutCount','layoutEngine','tileGap','fitMode','sidebarOpen','showCameraNames','showIpAddresses','showTimestamps','showLiveIndicators','showResolution','showFps','theme','activeCustomLayout','selectedCameraIds','activeGroupFilter','pinnedCameraIds'] as const;
+    api.getSettings().then(settings=>{
+      if(cancelled)return;
+      const prefs=JSON.parse(settings.monitoring||'{}');
+      const picked=Object.fromEntries(keys.filter(k=>k in prefs).map(k=>[k,prefs[k]]));
+      if(!useAppStore.getState().demoMode) useAppStore.setState(picked);
+      document.documentElement.setAttribute('data-theme',prefs.theme==='true-black'?'true-black':'');
+      let last=JSON.stringify(picked);
+      off=useAppStore.subscribe(st=>{
+        if(st.demoMode)return;
+        const next=Object.fromEntries(keys.map(k=>[k,st[k]]));
+        if(JSON.stringify(next)===last)return;
+        last=JSON.stringify(next);
+        clearTimeout(timer);
+        timer=window.setTimeout(()=>api.updateSettings({monitoring:next}).catch(()=>addToast({type:'error',title:'Settings could not be saved'})),350);
+      });
+    }).catch(()=>addToast({type:'error',title:'Cannot restore settings'}));
+    return ()=>{cancelled=true;off();clearTimeout(timer)};
+  },[]);
 
   const nextSlide = useCallback(() => {
     updateSlideshow({
@@ -233,6 +202,7 @@ export function App() {
     const id = window.setInterval(() => {
       const st = useAppStore.getState().slideshow;
       if (st.remainingSeconds <= 1) {
+        if(!st.loop && st.currentSlide>=totalSlides-1){updateSlideshow({paused:true});return;}
         updateSlideshow({
           currentSlide: (st.currentSlide + 1) % Math.max(1, totalSlides),
           remainingSeconds: st.intervalSeconds,
@@ -269,17 +239,15 @@ export function App() {
 
   const gridTemplate = useMemo(() => {
     if (expandedCameraId !== null) return computeGridTemplate(1, 'equal');
-    if (activeCustomLayout && !slideshow.enabled) {
+    if (activeGeometry?.tiles) {
       return {
-        rows: activeCustomLayout.rows,
-        cols: activeCustomLayout.cols,
-        tiles: activeCustomLayout.tiles
-          .filter((t) => t.cameraId != null)
-          .map((t) => ({ row: t.row, col: t.col, rowSpan: t.rowSpan, colSpan: t.colSpan })),
+        rows: activeGeometry.rows,
+        cols: activeGeometry.cols,
+        tiles: displayedCameras.map(cam=>activeGeometry.tiles.find((t:any)=>t.cameraId===cam.id)),
       };
     }
-    return computeGridTemplate(Math.max(1, displayedCameras.length), layoutEngine);
-  }, [expandedCameraId, activeCustomLayout, slideshow.enabled, displayedCameras.length, layoutEngine]);
+    return computeGridTemplate(Math.max(1, displayedCameras.length), slideshow.enabled && slideshow.mode==="primary"?"focus":layoutEngine);
+  }, [expandedCameraId, activeGeometry, slideshow.enabled, slideshow.mode, displayedCameras, layoutEngine]);
 
   const groupNames = useMemo(
     () => Array.from(new Set(allCameras.map((c) => c.group_name || 'Ungrouped'))),
@@ -401,13 +369,13 @@ export function App() {
               <main className="flex-1 overflow-hidden p-1.5 bg-[#080C12]">
                 {allCameras.length === 0 ? (
                   <EmptyState />
-                ) : (
+                ) : !displayedCameras.length ? <div className="p-8 text-center">No available cameras in this view. Check the source and offline filter.</div> : (
                   <div
                     className="w-full h-full grid"
                     style={{
                       gridTemplateRows: `repeat(${gridTemplate.rows}, minmax(0, 1fr))`,
                       gridTemplateColumns: `repeat(${gridTemplate.cols}, minmax(0, 1fr))`,
-                      gap: `${tileGap}px`,
+                      gap: `${activeGeometry?.gap??tileGap}px`,
                     }}
                   >
                     {displayedCameras.map((cam, idx) => {
@@ -428,10 +396,11 @@ export function App() {
                           isPinned={pinnedCameraIds.includes(cam.id)}
                           profile={pos.colSpan >= 6 || pos.rowSpan >= 2 ? 'main' : 'sub'}
                           gridStyle={{
+                            animation: slideshow.enabled&&slideshow.transition!=="instant"?"cv-enter .28s ease-out":undefined,
                             gridRow: `${pos.row + 1} / span ${pos.rowSpan}`,
                             gridColumn: `${pos.col + 1} / span ${pos.colSpan}`,
                           }}
-                          onFocus={() => setFocusedCameraId(cam.id)}
+                          onFocus={() => {setFocusedCameraId(cam.id); if(slideshow.enabled&&slideshow.pauseOnInteraction)updateSlideshow({paused:true})}}
                           onDoubleClick={() =>
                             setExpandedCameraId(expandedCameraId === cam.id ? null : cam.id)
                           }
@@ -508,7 +477,7 @@ export function App() {
         {/* Floating Panels, Drawers & Modals */}
         <LayoutSelector />
         <SelectCamerasDrawer cameras={allCameras} />
-        <SlideshowSettingsDrawer cameras={allCameras} />
+        <SlideshowSettingsDrawer cameras={allCameras} views={savedViews} />
         <AddCameraModal groups={groups} onSaved={refreshCameras} />
         <BulkImportModal groups={groups} onImported={refreshCameras} />
         <SettingsModal

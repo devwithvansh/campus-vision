@@ -26,6 +26,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mode, setMode] = useState<'webrtc' | 'hls' | 'fallback'>('webrtc');
 
+  const [retry,setRetry]=useState(0);
   const objectFitClass =
     fitMode === 'fill' ? 'object-cover' : fitMode === 'original' ? 'object-none' : 'object-contain';
 
@@ -36,16 +37,25 @@ export const CameraStreamPlayer: React.FC<Props> = ({
     }
 
     let disposed = false;
+    let last=0,progress=Date.now();
+    const video=videoRef.current!;
+    const watchdog=window.setInterval(()=>{
+      if(video.currentTime>last && video.videoWidth>0){progress=Date.now();last=video.currentTime;return}
+      if(Date.now()-progress>12000){
+        setMode('fallback');onStatusChange?.('error');
+        if(camera.auto_reconnect!==false)setRetry(n=>n+1);
+      }
+    },1500);
     let pc: RTCPeerConnection | null = null;
     let hls: Hls | null = null;
 
     const startStream = async () => {
       onStatusChange?.('connecting');
       try {
-        const urls = await api.getStreamUrls(camera.id, profile);
+        const urls = await api.getStreamUrls(camera.id, retry%2?'main':profile);
         if (disposed) return;
 
-        if (!urls.gateway_running) {
+        if (!urls.gateway_running || !urls.registered) {
           setMode('fallback');
           onStatusChange?.('error');
           return;
@@ -75,10 +85,16 @@ export const CameraStreamPlayer: React.FC<Props> = ({
           if (!resp.ok) throw new Error('WHEP unavailable');
           const answerSdp = await resp.text();
           await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+          await new Promise<void>((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error('No WebRTC frame')),4000);
+            const ready=()=>{clearTimeout(timer);resolve()};
+            if(video.readyState>=2)ready();else video.addEventListener('loadeddata',ready,{once:true});
+          });
           return;
         } catch {
           pc?.close();
           pc = null;
+          if(!disposed)video.srcObject=null;
         }
 
         if (disposed) return;
@@ -125,6 +141,8 @@ export const CameraStreamPlayer: React.FC<Props> = ({
 
     return () => {
       disposed = true;
+      clearInterval(watchdog);
+      video.srcObject=null;video.removeAttribute('src');video.load();
       if (pc) {
         pc.close();
         pc = null;
@@ -134,7 +152,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
         hls = null;
       }
     };
-  }, [camera.id, camera.is_demo, profile, onStatusChange]);
+  }, [camera.id, camera.is_demo, profile, onStatusChange, retry]);
 
   if (camera.is_demo) {
     return (
@@ -158,7 +176,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
       {mode === 'fallback' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#05080C]/90 text-center px-4">
           <div className="text-xs font-medium text-[#94A3B8]">
-            Awaiting live stream from MediaMTX gateway
+            Video unavailable · Check gateway and stream profile <button onClick={()=>setRetry(n=>n+1)} className="text-blue-400 ml-2">Retry</button>
           </div>
           <div className="text-[11px] font-mono text-[#64748B] mt-1">
             {camera.ip_address}:{camera.rtsp_port || 554}

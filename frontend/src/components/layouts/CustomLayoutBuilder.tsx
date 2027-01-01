@@ -66,13 +66,26 @@ export const CustomLayoutBuilder: React.FC<Props> = ({ cameras, onSavedView }) =
   const assignedCount = tiles.filter((t) => t.cameraId != null).length;
 
   const rebuildGrid = (newRows: number, newCols: number) => {
-    const next = createDefaultCustomTiles(newRows, newCols);
+    const assigned=tiles.filter(t=>t.cameraId!=null);
+    if(assigned.length>newRows*newCols){addToast({type:'error',title:'Remove a camera before shrinking this grid'});return}
+    const next = createDefaultCustomTiles(newRows,newCols).map((t,i)=>({...t,cameraId:assigned[i]?.cameraId??null,pinned:assigned[i]?.pinned}));
     pushHistory(next);
     setRows(newRows);
     setCols(newCols);
     setSelectedTileId(next[0]?.id || null);
   };
 
+  const resize=(t:LayoutTileGeometry,endRow:number,endCol:number)=>{
+    const rowSpan=Math.max(1,Math.min(rows,endRow+1)-t.row);
+    const colSpan=Math.max(1,Math.min(cols,endCol+1)-t.col);
+    const big={...t,rowSpan,colSpan};
+    const intersects=(a:LayoutTileGeometry,b:LayoutTileGeometry)=>a.row<b.row+b.rowSpan&&a.col<b.col+b.colSpan&&b.row<a.row+a.rowSpan&&b.col<a.col+a.colSpan;
+    const keep=tiles.filter(x=>x.id!==t.id&&!intersects(big,x));
+    const displaced=tiles.filter(x=>x.id!==t.id&&intersects(big,x)&&x.cameraId!=null);
+    const free=createDefaultCustomTiles(rows,cols).filter(x=>![...keep,big].some(y=>intersects(x,y)));
+    if(displaced.length>free.length){addToast({type:'error',title:'Clear a camera first to make room'});return}
+    pushHistory([...keep,big,...free.map((x,i)=>({...x,cameraId:displaced[i]?.cameraId??null}))]);
+  };
   const splitSelected = () => {
     if (!selectedTileId) return;
     const target = tiles.find((t) => t.id === selectedTileId);
@@ -123,7 +136,7 @@ export const CustomLayoutBuilder: React.FC<Props> = ({ cameras, onSavedView }) =
       });
       onSavedView();
     } catch {
-      // Even if demo cameras or duplicate name, still apply locally
+      addToast({type:'error',title:'Layout applied locally but save failed. Check the name.'});return
     }
     addToast({ type: 'success', title: 'Layout saved', description: cfg.name });
     setActiveTab('live');
@@ -267,6 +280,11 @@ export const CustomLayoutBuilder: React.FC<Props> = ({ cameras, onSavedView }) =
 
               <div className="h-5 w-px bg-[#25303D]" />
 
+              <button className="text-xs" onClick={()=>{
+                const t=tiles.find(x=>x.id===selectedTileId);if(!t)return;
+                const right=t.col+t.colSpan<cols;
+                resize(t,t.row+t.rowSpan-(right?1:0),t.col+t.colSpan-(right?0:1))
+              }}>Merge</button>
               <button
                 onClick={splitSelected}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D131C] hover:bg-[#17212D] border border-[#25303D] text-[12px] text-[#E2E8F0]"
@@ -337,7 +355,7 @@ export const CustomLayoutBuilder: React.FC<Props> = ({ cameras, onSavedView }) =
                       const camId = Number(e.dataTransfer.getData('text/cv-cam'));
                       if (!camId) return;
                       pushHistory(
-                        tiles.map((x) => (x.id === t.id ? { ...x, cameraId: camId } : x))
+                        tiles.map((x) => (x.id === t.id ? { ...x, cameraId: camId } : x.cameraId===camId?{...x,cameraId:t.cameraId}:x))
                       );
                     }}
                     style={{
@@ -407,7 +425,12 @@ export const CustomLayoutBuilder: React.FC<Props> = ({ cameras, onSavedView }) =
                             <span className="w-2.5 h-2.5 bg-white border border-[#1E7CF5] absolute top-0 left-0" />
                             <span className="w-2.5 h-2.5 bg-white border border-[#1E7CF5] absolute top-0 right-0" />
                             <span className="w-2.5 h-2.5 bg-white border border-[#1E7CF5] absolute bottom-0 left-0" />
-                            <span className="w-2.5 h-2.5 bg-white border border-[#1E7CF5] absolute bottom-0 right-0" />
+                            <button title="Drag to resize" draggable={false} className="w-4 h-4 bg-white border border-blue-500 absolute bottom-0 right-0 cursor-se-resize"
+                              onPointerDown={e=>{e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)}}
+                              onPointerUp={e=>{
+                                const box=e.currentTarget.closest('.grid')!.getBoundingClientRect();
+                                resize(t,Math.floor((e.clientY-box.top)*rows/box.height),Math.floor((e.clientX-box.left)*cols/box.width))
+                              }}/>
                           </>
                         )}
                       </>

@@ -132,6 +132,7 @@ export type SlideshowMode =
   | 'playlist';
 
 export interface SlideshowConfig {
+  playlist?: {id:number,seconds:number}[];
   enabled: boolean;
   paused: boolean;
   source: 'all' | 'selected' | 'group' | 'saved_view';

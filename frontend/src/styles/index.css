@@ -97,3 +97,4 @@ html, body, #root {
 .cv-switch[data-checked='true'] .cv-switch-thumb {
   transform: translateX(19px);
 }
+@keyframes cv-enter {from{opacity:0}to{opacity:1}}
