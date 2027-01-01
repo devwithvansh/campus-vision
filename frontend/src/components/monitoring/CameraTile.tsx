@@ -75,9 +75,10 @@ export const CameraTile: React.FC<Props> = ({
   const effectiveStatus = camera.is_demo ? camera.status : override?.status || camera.status;
   const retryIn = override?.retry_in_seconds ?? camera.retry_in_seconds;
 
+  const [playback,setPlayback]=React.useState<'playing'|'connecting'|'error'>('connecting');
   const isOnline = effectiveStatus === 'online';
   const statusDotColor =
-    effectiveStatus === 'online'
+    playback==='error'?'bg-red-500':effectiveStatus === 'online' && playback==='connecting'?'bg-sky-400 animate-pulse':effectiveStatus === 'online'
       ? 'bg-[#22C58B]'
       : effectiveStatus === 'connecting' || effectiveStatus === 'reconnecting'
       ? 'bg-[#38BDF8] animate-pulse'
@@ -148,7 +149,7 @@ export const CameraTile: React.FC<Props> = ({
         }
       >
         {isOnline || camera.is_demo ? (
-          <CameraStreamPlayer camera={camera} fitMode={fitMode} profile={isExpanded ? 'main' : profile} />
+          <CameraStreamPlayer camera={camera} fitMode={fitMode} onStatusChange={setPlayback} profile={isExpanded ? 'main' : camera.preferred_profile==='main'||camera.preferred_profile==='sub'?camera.preferred_profile:profile} />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-[#070B11] px-4 text-center">
             <div className="w-10 h-10 rounded-full bg-[#111923] border border-[#25303D] flex items-center justify-center mb-2.5">

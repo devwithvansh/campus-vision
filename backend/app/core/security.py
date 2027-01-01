@@ -193,6 +193,14 @@ def validate_camera_address(address: str) -> Tuple[bool, str]:
     ):
         return False, "Enter a valid IPv4 address, IPv6 address, or hostname."
 
+    if settings.ALLOWED_CIDRS:
+        import socket
+        try:
+            addresses = socket.getaddrinfo(addr,None)
+        except OSError:
+            return False, "Cannot resolve camera hostname"
+        if not addresses or not all(validate_camera_address(a[4][0])[0] for a in addresses):
+            return False, "Camera hostname outside permitted networks"
     return True, ""
 
 
@@ -204,8 +212,12 @@ def validate_stream_url(url: str) -> Tuple[bool, str]:
         parts = urlsplit(url.strip())
     except Exception:
         return False, "Invalid stream URL format."
-    if parts.scheme.lower() not in ("rtsp", "rtsps", "http", "https"):
-        return False, "Stream URL must use rtsp, rtsps, http, or https protocol."
-    if not parts.hostname:
-        return False, "Stream URL must include a hostname or IP address."
-    return True, ""
+    if parts.scheme.lower() not in ("rtsp","rtsps") or not parts.hostname:
+        return False, "Use an RTSP or RTSPS camera URL"
+    if parts.username is not None or parts.password is not None:
+        return False, "Supply credentials in the separate encrypted fields"
+    try:
+        _ = parts.port
+    except ValueError:
+        return False, "Invalid RTSP port"
+    return validate_camera_address(parts.hostname)

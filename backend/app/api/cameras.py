@@ -111,8 +111,25 @@ def list_cameras(
     return results
 
 
+def normalize_url(payload, address):
+    if not payload.custom_stream_url:
+        return
+    from urllib.parse import urlsplit
+    valid, reason=validate_stream_url(payload.custom_stream_url)
+    if not valid:
+        raise HTTPException(400, reason)
+    url=urlsplit(payload.custom_stream_url)
+    if url.hostname.lower()!=address.strip().lower():
+        raise HTTPException(400,"Stream URL must match the specified camera address")
+    payload.protocol=url.scheme.upper()
+    payload.rtsp_port=url.port or 554
+    payload.main_stream_path=(url.path or '/')+('?' + url.query if url.query else '')
+    payload.sub_stream_path=payload.sub_stream_path or payload.main_stream_path
+
+
 @router.post("/test", response_model=CameraTestResult)
 async def test_camera_configuration(req: CameraTestRequest):
+    normalize_url(req, req.ip_address)
     return await run_camera_connection_test(req)
 
 
@@ -122,6 +139,7 @@ async def create_camera(payload: CameraCreate, db: Session = Depends(get_db)):
     if not ok:
         raise HTTPException(status_code=400, detail=err)
 
+    normalize_url(payload, payload.ip_address)
     if payload.custom_stream_url:
         u_ok, u_err = validate_stream_url(payload.custom_stream_url)
         if not u_ok:
@@ -222,6 +240,7 @@ async def update_camera(camera_id: int, payload: CameraUpdate, db: Session = Dep
             raise HTTPException(status_code=400, detail=err)
         cam.ip_address = payload.ip_address.strip()
 
+    normalize_url(payload, cam.ip_address)
     if payload.custom_stream_url is not None:
         u_ok, u_err = validate_stream_url(payload.custom_stream_url)
         if not u_ok:

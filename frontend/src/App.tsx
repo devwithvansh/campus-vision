@@ -1,3 +1,4 @@
+import {flushSync} from 'react-dom';
 import {sequence} from './utils/rotation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -163,15 +164,17 @@ export function App() {
   useEffect(()=>{
     let cancelled=false,off=()=>{},timer=0;
     const keys=['layoutCount','layoutEngine','tileGap','fitMode','sidebarOpen','showCameraNames','showIpAddresses','showTimestamps','showLiveIndicators','showResolution','showFps','theme','activeCustomLayout','selectedCameraIds','activeGroupFilter','pinnedCameraIds'] as const;
-    api.getSettings().then(settings=>{
+    Promise.all([api.getSettings(),api.listViews()]).then(([settings,views])=>{
       if(cancelled)return;
       const prefs=JSON.parse(settings.monitoring||'{}');
       const picked=Object.fromEntries(keys.filter(k=>k in prefs).map(k=>[k,prefs[k]]));
+      const preferred=views.find(v=>v.is_default);
+      if(preferred?.layout_configuration.tiles) picked.activeCustomLayout={...preferred.layout_configuration,name:preferred.view_name,snapToGrid:true};
       if(!useAppStore.getState().demoMode) useAppStore.setState(picked);
       document.documentElement.setAttribute('data-theme',prefs.theme==='true-black'?'true-black':'');
       let last=JSON.stringify(picked);
       off=useAppStore.subscribe(st=>{
-        if(st.demoMode)return;
+        if(st.demoMode || st.addCameraModalOpen)return;
         const next=Object.fromEntries(keys.map(k=>[k,st[k]]));
         if(JSON.stringify(next)===last)return;
         last=JSON.stringify(next);
@@ -203,10 +206,13 @@ export function App() {
       const st = useAppStore.getState().slideshow;
       if (st.remainingSeconds <= 1) {
         if(!st.loop && st.currentSlide>=totalSlides-1){updateSlideshow({paused:true});return;}
-        updateSlideshow({
+        const advance=()=>updateSlideshow({
           currentSlide: (st.currentSlide + 1) % Math.max(1, totalSlides),
           remainingSeconds: st.intervalSeconds,
         });
+        if(st.transition==='crossfade' && document.startViewTransition && !document.hidden){
+          document.startViewTransition(()=>flushSync(advance));
+        }else advance();
       } else {
         updateSlideshow({ remainingSeconds: st.remainingSeconds - 1 });
       }
@@ -396,7 +402,7 @@ export function App() {
                           isPinned={pinnedCameraIds.includes(cam.id)}
                           profile={pos.colSpan >= 6 || pos.rowSpan >= 2 ? 'main' : 'sub'}
                           gridStyle={{
-                            animation: slideshow.enabled&&slideshow.transition!=="instant"?"cv-enter .28s ease-out":undefined,
+                            animation: slideshow.enabled&&slideshow.transition==="fade"?"cv-enter .28s ease-out":undefined,
                             gridRow: `${pos.row + 1} / span ${pos.rowSpan}`,
                             gridColumn: `${pos.col + 1} / span ${pos.colSpan}`,
                           }}

@@ -41,7 +41,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
     const video=videoRef.current!;
     const watchdog=window.setInterval(()=>{
       if(video.currentTime>last && video.videoWidth>0){progress=Date.now();last=video.currentTime;return}
-      if(Date.now()-progress>12000){
+      if(Date.now()-progress>(last===0?30000:12000)){
         setMode('fallback');onStatusChange?.('error');
         if(camera.auto_reconnect!==false)setRetry(n=>n+1);
       }
@@ -70,7 +70,6 @@ export const CameraStreamPlayer: React.FC<Props> = ({
               videoRef.current.srcObject = event.streams[0];
               videoRef.current.play().catch(() => {});
               setMode('webrtc');
-              onStatusChange?.('playing');
             }
           };
 
@@ -112,7 +111,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             videoEl.play().catch(() => {});
             setMode('hls');
-            onStatusChange?.('playing');
+
           });
           hls.on(Hls.Events.ERROR, (_e, data) => {
             if (data.fatal) {
@@ -124,7 +123,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
           videoEl.src = urls.hls_url;
           videoEl.play().catch(() => {});
           setMode('hls');
-          onStatusChange?.('playing');
+
         } else {
           setMode('fallback');
           onStatusChange?.('error');
@@ -168,6 +167,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
     <div className="relative w-full h-full bg-[#05080C]">
       <video
         ref={videoRef}
+        onPlaying={()=>onStatusChange?.('playing')}
         autoPlay
         muted
         playsInline

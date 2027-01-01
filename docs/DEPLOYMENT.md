@@ -1,16 +1,8 @@
 # Deployment Guide (Offline Portable Windows)
 
-## Fresh Installation
-1. Copy `CampusVision-Fresh-v1.0.0-x64.zip` via pen drive to the Windows 10/11 x64 computer.
-2. Extract to any writable folder (spaces and custom drive letters are supported, e.g. `D:\CampusVision\`).
-3. Double-click `Start-CampusVision.bat`.
-4. The database, security keys, and writable folders are initialized automatically.
-5. Your browser opens to `http://127.0.0.1:8080`.
+## Installation
 
-## Bundling Streaming Binaries
-Before running `Build-Offline-Package.bat`, place:
-- `mediamtx.exe` in `streaming/mediamtx/`
-- `ffmpeg.exe` and `ffprobe.exe` in `streaming/ffmpeg/`
+See [the offline guide](OFFLINE.md). Use the Windows workflow artifact or a fresh ZIP from the builder. Keep all extracted files together. The builder bundles MediaMTX, FFmpeg and FFprobe automatically.
 
 ## Required Local Network Ports
 | Port | Protocol | Purpose |

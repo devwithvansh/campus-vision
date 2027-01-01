@@ -1,6 +1,12 @@
 # CAMPUS VISION — Centralized ANPR Camera Live Monitoring System
 
-Enterprise-grade, locally deployable, 100% offline-capable web application for centralized live monitoring of campus ANPR/IP cameras.
+## Windows offline download
+
+Open [Windows offline ZIP](https://github.com/devwithvansh/campus-vision/actions/workflows/windows.yml), choose the latest successful build, and download **CampusVision-Windows-x64** under Artifacts while signed in. Transfer the ZIP to the offline machine, extract everything to a writable directory and double-click **Start-CampusVision.bat**. The operator PC needs Windows x64 with a default browser. No package manager or development tools are required.
+
+Use **Start-Webcam.bat** only to publish an attached DirectShow webcam on this PC. To stop capture use Ctrl+C. An IP camera needs only its normal RTSP/ONVIF settings. See [offline instructions](docs/OFFLINE.md) for backups and updates.
+
+GitHub's green Code → Download ZIP button downloads source code. It does not include the Windows runtime. Local operator access only. Do not expose the internal ports on the LAN.
 
 ## Architecture
 
@@ -42,13 +48,13 @@ npm.cmd run dev
 ```powershell
 cd frontend
 npm.cmd run build
-cd ..
-.\Start-CampusVision.bat
+cd ../backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8080
 ```
 
 ### 4. Offline Portable ZIP Package
 Double-click `Build-Offline-Package.bat` and select option `[1] Fresh Installation Package`.
-Place Windows x64 binaries for `mediamtx.exe`, `ffmpeg.exe`, and `ffprobe.exe` in `streaming/mediamtx/` and `streaming/ffmpeg/` before building the final distribution ZIP for live RTSP camera decoding.
+The build host downloads and checks pinned archives automatically. The builder tests an extracted copy before promoting the ZIP to offline-packages. Only the build host needs internet access. The GitHub Windows workflow also tests H.264 and H.265 playback in Edge.
 
 ## API Documentation
 Open `http://127.0.0.1:8080/docs` when the backend is running.

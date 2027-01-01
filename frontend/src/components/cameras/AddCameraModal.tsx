@@ -149,11 +149,15 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
     }
   }, [isOpen, editingCamera, groups.length]);
 
+  useEffect(()=>{
+    setTestResult(null);
+  },[form.ip_address,form.username,form.password,form.rtsp_port,form.protocol,form.transport]);
   if (!isOpen) return null;
 
   const close = () => {
     setAddCameraModalOpen(false);
     setEditingCamera(null);
+    if(location.search==="?webcam=1") history.replaceState(null,"",location.pathname);
   };
 
   const handleManufacturerChange = (mfg: string) => {
@@ -175,7 +179,8 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await api.testCameraConfig({
+      const res = editingCamera?.has_credentials && !form.password && form.ip_address===editingCamera.ip_address && form.rtsp_port===editingCamera.rtsp_port && form.main_stream_path===editingCamera.main_stream_path
+        ? await api.testExistingCamera(editingCamera.id) : await api.testCameraConfig({
         ip_address: form.ip_address.trim(),
         camera_name: form.camera_name.trim(),
         manufacturer: form.manufacturer,
