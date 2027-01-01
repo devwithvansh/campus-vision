@@ -1,0 +1,30 @@
+# Campus Vision — MediaMTX Streaming Gateway Configuration (Offline LAN)
+logLevel: warn
+logDestinations: [file]
+logFile: ../../logs/mediamtx.log
+
+# Local Control API (restricted to loopback only)
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# RTSP server
+rtsp: yes
+rtspAddress: :8554
+protocols: [tcp, udp]
+
+# Low-latency HLS fallback
+hls: yes
+hlsAddress: :8888
+hlsVariant: lowLatency
+hlsSegmentCount: 4
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+
+# WebRTC (WHEP) — ZERO internet STUN/TURN servers required for local LAN
+webrtc: yes
+webrtcAddress: :8889
+webrtcICEServers2: []
+webrtcLocalUDPAddress: :8189
+
+# Dynamic paths are registered by the Campus Vision backend via local API
+paths: {}
