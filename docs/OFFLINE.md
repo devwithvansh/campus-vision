@@ -30,3 +30,9 @@ hash-checked MediaMTX 1.12.3 and FFmpeg 7.1.1 archives. Keep offline-packages
 private, especially migration packages. Migration exports the database in the
 build directory, not a different installation. For a separate installation,
 use backup and restore instead. Retain the original installation until verified.
+
+Updates: extract an Update ZIP BESIDE the old installation, not over it.
+Stop your webcam and the old application, then launch Apply-Update.bat from
+the NEW folder and supply the old directory. It keeps the old copy as the
+rollback point and verifies the new copy. Recreate shortcuts after cutover.
+For legacy versions, use the old stop script first. Never start both at once.

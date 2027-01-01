@@ -151,6 +151,7 @@ class MediaMTXService:
             for prof in ("main", "sub"):
                 path_name = self.get_stream_path_name(camera_id, prof)
                 try:
+                    await client.delete(f"{self.api_url}/v3/config/paths/delete/{path_name}_avc")
                     await client.delete(f"{self.api_url}/v3/config/paths/delete/{path_name}")
                 except Exception:
                     pass

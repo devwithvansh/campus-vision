@@ -34,6 +34,7 @@ async def preview(source, transport, timeout):
         finally:
             try:
                 async with httpx.AsyncClient(trust_env=False) as client:
+                    await client.delete(url+'delete/'+name+'_avc')
                     await client.delete(url+'delete/'+name)
             except httpx.HTTPError:
                 pass
@@ -48,8 +49,33 @@ async def preview(source, transport, timeout):
     try:
         success=await decode(gateway.find_ffmpeg(),name,timeout+5)
         if success:
-            return f'http://127.0.0.1:{settings.MEDIAMTX_HLS_PORT}/{name}/index.m3u8'
+            target=await browser_path(name)
+            return f'http://127.0.0.1:{settings.MEDIAMTX_HLS_PORT}/{target}/index.m3u8'
     finally:
         t=asyncio.create_task(expire(120 if success else 0))
         tasks.add(t)
         t.add_done_callback(tasks.discard)
+
+
+async def browser_path(name):
+    """Use one on-demand transcoder for HEVC viewers of this profile."""
+    from .mediamtx import mediamtx_service as gateway
+    async with httpx.AsyncClient(trust_env=False,timeout=3) as client:
+        path=await client.get(gateway.api_url+'/v3/paths/get/'+name)
+        if path.status_code!=200 or 'H265' not in (path.json().get('tracks') or []):
+            return name
+        target=name+'_avc'
+        api=gateway.api_url+'/v3/config/paths/'
+        if (await client.get(api+'get/'+target)).is_success: return target
+        # The executable and arguments are fixed locally. Never pass a camera URL to a shell.
+        if not name.replace('_','').isalnum(): raise ValueError('Bad internal path')
+        exe='../ffmpeg/ffmpeg.exe' if (settings.FFMPEG_DIR/'ffmpeg.exe').exists() else 'ffmpeg'
+        local=f'rtsp://127.0.0.1:{settings.MEDIAMTX_RTSP_PORT}/'
+        command=(f'{exe} -nostdin -loglevel error -rtsp_transport tcp -i {local}{name} '
+                 f'-an -c:v libx264 -pix_fmt yuv420p -preset veryfast -tune zerolatency -g 25 '
+                 f'-rtsp_transport tcp -f rtsp {local}{target}')
+        res=await client.post(api+'add/'+target,json={'source':'publisher','runOnDemand':command,
+            'runOnDemandRestart':True,'runOnDemandCloseAfter':'5s'})
+        if not res.is_success and not (await client.get(api+'get/'+target)).is_success:
+            raise RuntimeError('Cannot create AVC profile')
+        return target

@@ -99,3 +99,17 @@ def test_full_api_lifecycle():
 
         # Delete test camera so production DB stays clean
         assert client.delete(f"/api/cameras/{cam_id}").status_code == 200
+
+
+def test_import_preview_and_local_boundary():
+    from io import BytesIO
+    from openpyxl import Workbook
+    with TestClient(app) as client:
+        assert client.get('/api/cameras', headers={'origin':'https://other.invalid'}).status_code==403
+        book=Workbook()
+        book.active.append(['IP address','Camera name'])
+        book.active.append(['192.168.1.22','North'])
+        buffer=BytesIO()
+        book.save(buffer)
+        for raw in (buffer.getvalue(),b'192.168.1.22,North'):
+            assert client.post('/api/cameras/import/preview',content=raw).json()==['192.168.1.22, North']

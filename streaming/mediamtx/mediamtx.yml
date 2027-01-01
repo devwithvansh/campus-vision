@@ -24,6 +24,8 @@ hlsPartDuration: 200ms
 webrtc: yes
 webrtcAddress: 127.0.0.1:8889
 webrtcICEServers2: []
+webrtcAdditionalHosts: [127.0.0.1]
+webrtcIPsFromInterfaces: no
 webrtcLocalUDPAddress: 127.0.0.1:8189
 
 # Dynamic paths are registered by the Campus Vision backend via local API

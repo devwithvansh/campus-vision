@@ -2,6 +2,7 @@
 import base64
 import getpass
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -191,7 +192,42 @@ def publish(webcam=False):
             p.wait()
     finally: end(p)
 
+def verify_files():
+    manifest=json.loads((root/'manifest.json').read_text())
+    for file,h in manifest['files'].items():
+        with (root/file).open('rb') as f:
+            if hashlib.file_digest(f,'sha256').hexdigest()!=h: raise ValueError(file)
+    return manifest
+
+def upgrade():
+    # Side-by-side cutover. The old program and original database remain intact.
+    target=verify_files()
+    if target['mode']!='update': raise ValueError('Extract an Update package into a new directory')
+    old=Path(input('Existing CampusVision directory: ').strip().strip('"')).resolve()
+    exe=old/'application/CampusVision-Server.exe'
+    if root==old or old in root.parents or root in old.parents or db.exists() or not exe.exists():
+        raise ValueError('Expected separate old and new installation directories')
+    previous=json.loads((old/'manifest.json').read_text())
+    if tuple(map(int,previous['version'].split('.')))>tuple(map(int,target['version'].split('.'))):
+        raise ValueError('Downgrade refused')
+    if (old/'temporary/port').exists(): sp.run([exe,'stop'],cwd=old,check=True,timeout=40)
+    if (old/'temporary/server.pid').exists(): raise ValueError('Stop the old application before updating')
+    if not (old/'data/database/campus_vision.db').exists(): raise ValueError('No previous database')
+    try:
+        shutil.copytree(old/'data',data,dirs_exist_ok=True)
+        start()
+        publish()
+    except Exception:
+        shutdown()
+        data.rename(root/('failed-update-'+str(time.time_ns())))
+        if previous['version']==target['version']: sp.run([exe,'silent'],cwd=old,timeout=60)
+        else: os.startfile(str(old/'Start-CampusVision.bat'))
+        raise
+    print('Update verified. Keep the new directory and re-create any shortcuts.')
+    webbrowser.open(base())
+
 def main(action):
+    if action=='update': return upgrade()
     if action=='serve': return run_service()
     if action=='stop': return shutdown()
     if action=='backup': return archive(data/'backups'/f'CampusVision-{time.time_ns()}.cvb')
@@ -203,17 +239,16 @@ def main(action):
         restore(path)
     if action=='restart': shutdown()
     if action=='verify':
-        for file,h in json.loads((root/'manifest.json').read_text())['files'].items():
-            import hashlib
-            with (root/file).open('rb') as f:
-                if hashlib.file_digest(f,'sha256').hexdigest()!=h: raise ValueError(file)
+        verify_files()
         running=portfile.exists()
         try:
             start()
             publish()
             print('PASS: packaged API, UI, database, RTSP, HLS and frame decode')
         finally:
-            if not running: shutdown()
+            if not running:
+                shutdown()
+                time.sleep(1)
         return
     start()
     if action=='webcam': return publish(True)

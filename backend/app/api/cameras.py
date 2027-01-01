@@ -389,6 +389,16 @@ async def get_camera_stream(
     host = "127.0.0.1"
     registered = await mediamtx_service.register_camera_path(cam, prof)
     urls = mediamtx_service.build_client_stream_urls(cam.id, prof, host=host)
+    if registered:
+        from app.services.streaming_service.frames import browser_path, decode
+        original=urls['path']
+        if not await decode(mediamtx_service.find_ffmpeg(),original):
+            if prof=='sub':
+                return await get_camera_stream(camera_id,request,'main',db)
+            raise HTTPException(503,'No video frames')
+        output=await browser_path(original)
+        for k in ('webrtc_url','hls_url','rtsp_gateway_url','path'):
+            urls[k]=urls[k].replace(original,output)
     return {
         "camera_id": cam.id,
         "gateway_running": await mediamtx_service.is_running(),
