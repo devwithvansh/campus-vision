@@ -164,7 +164,7 @@ export const CameraStreamPlayer: React.FC<Props> = ({
   }
 
   return (
-    <div className="relative w-full h-full bg-[#05080C]">
+    <div className="relative w-full h-full bg-cv-tile">
       <video
         ref={videoRef}
         onPlaying={()=>onStatusChange?.('playing')}
@@ -174,11 +174,11 @@ export const CameraStreamPlayer: React.FC<Props> = ({
         className={`w-full h-full ${objectFitClass}`}
       />
       {mode === 'fallback' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#05080C]/90 text-center px-4">
-          <div className="text-xs font-medium text-[#94A3B8]">
-            Video unavailable · Check gateway and stream profile <button onClick={()=>setRetry(n=>n+1)} className="text-blue-400 ml-2">Retry</button>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0b090a]/90 text-center px-4">
+          <div className="text-xs font-medium text-cv-text-secondary">
+            Video unavailable · Check gateway and stream profile <button onClick={()=>setRetry(n=>n+1)} className="text-[#ff9485] ml-2">Retry</button>
           </div>
-          <div className="text-[11px] font-mono text-[#64748B] mt-1">
+          <div className="text-[11px] font-mono text-cv-muted mt-1">
             {camera.ip_address}:{camera.rtsp_port || 554}
           </div>
         </div>

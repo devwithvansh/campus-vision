@@ -262,54 +262,54 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-[3px] flex items-center justify-center p-4">
-      <div className="w-full max-w-[920px] bg-[#0D131C] border border-[#25303D] rounded-[16px] shadow-[0_32px_80px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-[920px] bg-cv-surface border border-cv-border rounded-[16px] shadow-[0_32px_80px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="px-6 pt-5 pb-3 flex items-start justify-between">
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-[10px] bg-[#1E7CF5] flex items-center justify-center text-white shadow-md">
+            <div className="w-10 h-10 rounded-[10px] bg-cv-accent flex items-center justify-center text-white shadow-md">
               <Video className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-[20px] font-semibold text-[#F1F5F9] leading-tight">
+              <h2 className="text-[20px] font-semibold text-cv-text leading-tight">
                 {isEdit ? 'Edit Camera' : 'Add Camera'}
               </h2>
-              <p className="text-[13px] text-[#94A3B8] mt-0.5">
+              <p className="text-[13px] text-cv-text-secondary mt-0.5">
                 {isEdit
                   ? 'Update IP camera configuration and stream settings.'
-                  : 'Connect an IP camera to Campus Vision.'}
+                  : 'Connect an IP camera to Chakra SRE Campus View.'}
               </p>
             </div>
           </div>
           <button
             onClick={close}
-            className="p-1.5 text-[#94A3B8] hover:text-white rounded-md transition-colors"
+            className="p-1.5 text-cv-text-secondary hover:text-white rounded-md transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="px-6 border-b border-[#1A2430] flex items-center gap-7">
+        <div className="px-6 border-b border-cv-border-subtle flex items-center gap-7">
           <button
             onClick={() => setTab('quick')}
             className={`relative py-2.5 text-[14px] font-medium transition-colors ${
-              tab === 'quick' ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#CBD5E1]'
+              tab === 'quick' ? 'text-[#fff8f1]' : 'text-cv-text-secondary hover:text-[#e9dad4]'
             }`}
           >
             Quick Setup
             {tab === 'quick' && (
-              <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#1E7CF5] rounded-t" />
+              <span className="absolute inset-x-0 bottom-0 h-[3px] bg-cv-accent rounded-t" />
             )}
           </button>
           <button
             onClick={() => setTab('advanced')}
             className={`relative py-2.5 text-[14px] font-medium transition-colors ${
-              tab === 'advanced' ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#CBD5E1]'
+              tab === 'advanced' ? 'text-[#fff8f1]' : 'text-cv-text-secondary hover:text-[#e9dad4]'
             }`}
           >
             Advanced Setup
             {tab === 'advanced' && (
-              <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#1E7CF5] rounded-t" />
+              <span className="absolute inset-x-0 bottom-0 h-[3px] bg-cv-accent rounded-t" />
             )}
           </button>
         </div>
@@ -317,8 +317,8 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
         {/* Body */}
         <div className="p-6 overflow-y-auto flex-1">
           {errorMsg && (
-            <div className="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#EF5350]/10 border border-[#EF5350]/30 text-[13px] text-[#FCA5A5]">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#EF5350]" />
+            <div className="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#ff736b]/10 border border-[#ff736b]/30 text-[13px] text-[#FCA5A5]">
+              <AlertCircle className="w-4 h-4 shrink-0 text-cv-offline" />
               {errorMsg}
             </div>
           )}
@@ -328,46 +328,46 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
               {/* Left Form */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[12px] font-medium text-[#E2E8F0] mb-1.5">
-                    IP address <span className="text-[#3B82F6]">*</span>
+                  <label className="block text-[12px] font-medium text-[#f5e9e2] mb-1.5">
+                    IP address <span className="text-[#ff9485]">*</span>
                   </label>
                   <div className="relative">
-                    <Network className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Network className="w-4 h-4 text-cv-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       value={form.ip_address}
                       onChange={(e) => setForm((f) => ({ ...f, ip_address: e.target.value }))}
                       placeholder="192.168.1.125"
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[14px] font-mono text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg pl-9 pr-3 py-2.5 text-[14px] font-mono text-cv-text placeholder-[#b59f99] focus:outline-none focus:border-cv-accent"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[#E2E8F0] mb-1.5">
+                  <label className="block text-[12px] font-medium text-[#f5e9e2] mb-1.5">
                     Camera name
                   </label>
                   <input
                     value={form.camera_name}
                     onChange={(e) => setForm((f) => ({ ...f, camera_name: e.target.value }))}
                     placeholder="West Gate Entry"
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[14px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
+                    className="w-full bg-cv-bg border border-cv-border rounded-lg px-3.5 py-2.5 text-[14px] text-cv-text placeholder-[#b59f99] focus:outline-none focus:border-cv-accent"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[12px] font-medium text-[#E2E8F0] mb-1.5">
+                    <label className="block text-[12px] font-medium text-[#f5e9e2] mb-1.5">
                       Username
                     </label>
                     <input
                       value={form.username}
                       onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
                       placeholder="operator"
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3.5 py-2.5 text-[13px] text-cv-text placeholder-[#b59f99] focus:outline-none focus:border-cv-accent"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] font-medium text-[#E2E8F0] mb-1.5">
+                    <label className="block text-[12px] font-medium text-[#f5e9e2] mb-1.5">
                       Password
                     </label>
                     <div className="relative">
@@ -376,12 +376,12 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                         value={form.password}
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                         placeholder={isEdit && editingCamera?.has_credentials ? '••••••••' : 'Enter password'}
-                        className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-3.5 pr-9 py-2.5 text-[13px] text-[#F1F5F9] placeholder-[#8292A6] focus:outline-none focus:border-[#1E7CF5]"
+                        className="w-full bg-cv-bg border border-cv-border rounded-lg pl-3.5 pr-9 py-2.5 text-[13px] text-cv-text placeholder-[#b59f99] focus:outline-none focus:border-cv-accent"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPass((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cv-text-secondary hover:text-white"
                       >
                         {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -390,14 +390,14 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-medium text-[#E2E8F0] mb-1.5">
+                  <label className="block text-[12px] font-medium text-[#f5e9e2] mb-1.5">
                     Camera group
                   </label>
                   <div className="relative">
                     <select
                       value={form.group_id}
                       onChange={(e) => setForm((f) => ({ ...f, group_id: e.target.value }))}
-                      className="w-full appearance-none bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full appearance-none bg-cv-bg border border-cv-border rounded-lg px-3.5 py-2.5 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                     >
                       <option value="">Ungrouped</option>
                       {groups.map((g) => (
@@ -406,7 +406,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2" />
+                    <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
               </div>
@@ -414,16 +414,16 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
               {/* Right Live Preview & Real Connection Test Status */}
               <div className="flex flex-col">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[14px] font-medium text-[#F1F5F9]">Live preview</span>
+                  <span className="text-[14px] font-medium text-cv-text">Live preview</span>
                   {testResult && (
                     <span
                       className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
-                        testResult.success ? 'text-[#22C58B]' : 'text-[#EF5350]'
+                        testResult.success ? 'text-cv-online' : 'text-cv-offline'
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          testResult.success ? 'bg-[#22C58B]' : 'bg-[#EF5350]'
+                          testResult.success ? 'bg-cv-online' : 'bg-cv-offline'
                         }`}
                       />
                       {testResult.success ? 'Connected' : 'Connection Failed'}
@@ -431,29 +431,29 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                   )}
                 </div>
 
-                <div className="relative aspect-video rounded-[10px] overflow-hidden bg-[#05080C] border border-[#25303D] flex items-center justify-center">
+                <div className="relative aspect-video rounded-[10px] overflow-hidden bg-cv-tile border border-cv-border flex items-center justify-center">
                   {testing ? (
-                    <div className="flex flex-col items-center gap-2 text-[#94A3B8]">
-                      <Loader2 className="w-7 h-7 animate-spin text-[#1E7CF5]" />
+                    <div className="flex flex-col items-center gap-2 text-cv-text-secondary">
+                      <Loader2 className="w-7 h-7 animate-spin text-[#ff9485]" />
                       <span className="text-[12px]">Probing camera stream...</span>
                     </div>
                   ) : testResult?.success && testResult.preview_url ? (
                     <VerifiedPreview key={testResult.preview_url} url={testResult.preview_url}/>
                   ) : testResult && !testResult.success ? (
                     <div className="w-full h-full flex flex-col items-center justify-center px-5 text-center">
-                      <AlertCircle className="w-8 h-8 text-[#EF5350] mb-2" />
-                      <div className="text-[13px] font-medium text-[#F8FAFC]">
+                      <AlertCircle className="w-8 h-8 text-cv-offline mb-2" />
+                      <div className="text-[13px] font-medium text-[#fff8f1]">
                         {testResult.error_code.replace(/_/g, ' ')}
                       </div>
-                      <p className="text-[11px] text-[#94A3B8] mt-1 leading-relaxed">
+                      <p className="text-[11px] text-cv-text-secondary mt-1 leading-relaxed">
                         {testResult.message}
                       </p>
                     </div>
                   ) : (
                     <div className="text-center px-6">
-                      <Video className="w-9 h-9 text-[#334155] mx-auto mb-2" />
-                      <p className="text-[12px] text-[#64748B]">
-                        Enter the camera IP address and click <strong className="text-[#94A3B8]">Test Connection</strong> to probe ONVIF &amp; RTSP profiles.
+                      <Video className="w-9 h-9 text-[#7d5555] mx-auto mb-2" />
+                      <p className="text-[12px] text-cv-muted">
+                        Enter the camera IP address and click <strong className="text-cv-text-secondary">Test Connection</strong> to probe ONVIF &amp; RTSP profiles.
                       </p>
                     </div>
                   )}
@@ -462,7 +462,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                 {/* Metadata & Stage Results */}
                 {testResult && (
                   <div className="mt-3 space-y-2">
-                    <div className="text-[12px] font-mono text-[#94A3B8] flex items-center gap-2 flex-wrap">
+                    <div className="text-[12px] font-mono text-cv-text-secondary flex items-center gap-2 flex-wrap">
                       <span>{testResult.detected_manufacturer || form.manufacturer}</span>
                       {testResult.detected_resolution && (
                         <>
@@ -485,7 +485,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                     </div>
                     <div
                       className={`flex items-center gap-2 text-[13px] font-medium ${
-                        testResult.success ? 'text-[#22C58B]' : 'text-[#EF5350]'
+                        testResult.success ? 'text-cv-online' : 'text-cv-offline'
                       }`}
                     >
                       {testResult.success ? (
@@ -499,14 +499,14 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                       <div className="pt-1 space-y-1">
                         {testResult.stages.map((st) => (
                           <div key={st.key} className="flex items-center justify-between text-[11px]">
-                            <span className="text-[#94A3B8]">{st.label}</span>
+                            <span className="text-cv-text-secondary">{st.label}</span>
                             <span
                               className={`font-mono ${
                                 st.status === 'ok'
-                                  ? 'text-[#22C58B]'
+                                  ? 'text-cv-online'
                                   : st.status === 'error'
-                                  ? 'text-[#EF5350]'
-                                  : 'text-[#64748B]'
+                                  ? 'text-cv-offline'
+                                  : 'text-cv-muted'
                               }`}
                             >
                               {st.detail || st.status}
@@ -524,38 +524,38 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
               {/* Left: Camera details */}
               <div className="space-y-3.5">
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F1F5F9] pb-1">
-                  <Video className="w-4 h-4 text-[#1E7CF5]" />
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-cv-text pb-1">
+                  <Video className="w-4 h-4 text-[#ff9485]" />
                   Camera details
                 </div>
 
                 <div>
-                  <label className="block text-[12px] text-[#CBD5E1] mb-1">Camera name</label>
+                  <label className="block text-[12px] text-[#e9dad4] mb-1">Camera name</label>
                   <input
                     value={form.camera_name}
                     onChange={(e) => setForm((f) => ({ ...f, camera_name: e.target.value }))}
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                    className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[12px] text-[#CBD5E1] mb-1">
+                  <label className="block text-[12px] text-[#e9dad4] mb-1">
                     IP address or hostname
                   </label>
                   <input
                     value={form.ip_address}
                     onChange={(e) => setForm((f) => ({ ...f, ip_address: e.target.value }))}
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                    className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text focus:outline-none focus:border-cv-accent"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Manufacturer</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Manufacturer</label>
                     <select
                       value={form.manufacturer}
                       onChange={(e) => handleManufacturerChange(e.target.value)}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                     >
                       {MANUFACTURERS.map((m) => (
                         <option key={m} value={m}>
@@ -565,11 +565,11 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Camera group</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Camera group</label>
                     <select
                       value={form.group_id}
                       onChange={(e) => setForm((f) => ({ ...f, group_id: e.target.value }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                     >
                       <option value="">Ungrouped</option>
                       {groups.map((g) => (
@@ -583,27 +583,27 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Username</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Username</label>
                     <input
                       value={form.username}
                       onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Password</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Password</label>
                     <div className="relative">
                       <input
                         type={showPass ? 'text' : 'password'}
                         value={form.password}
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                         placeholder={isEdit && editingCamera?.has_credentials ? '••••••••' : ''}
-                        className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-3 pr-8 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                        className="w-full bg-cv-bg border border-cv-border rounded-lg pl-3 pr-8 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPass((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cv-text-secondary"
                       >
                         {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
@@ -613,22 +613,22 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">ONVIF port</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">ONVIF port</label>
                     <input
                       type="number"
                       value={form.onvif_port}
                       onChange={(e) => setForm((f) => ({ ...f, onvif_port: Number(e.target.value) }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text focus:outline-none focus:border-cv-accent"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Channel</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Channel</label>
                     <input
                       type="number"
                       min={1}
                       value={form.channel}
                       onChange={(e) => setForm((f) => ({ ...f, channel: Number(e.target.value) }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text focus:outline-none focus:border-cv-accent"
                     />
                   </div>
                 </div>
@@ -636,38 +636,38 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
 
               {/* Right: Stream settings */}
               <div className="space-y-3.5">
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F1F5F9] pb-1">
-                  <Sliders className="w-4 h-4 text-[#1E7CF5]" />
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-cv-text pb-1">
+                  <Sliders className="w-4 h-4 text-[#ff9485]" />
                   Stream settings
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Protocol</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Protocol</label>
                     <select
                       value={form.protocol}
                       onChange={(e) => setForm((f) => ({ ...f, protocol: e.target.value }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-2.5 py-2 text-[13px] text-[#F1F5F9]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-2.5 py-2 text-[13px] text-cv-text"
                     >
                       <option value="RTSP">RTSP</option>
                       <option value="RTSPS">RTSPS</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">RTSP port</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">RTSP port</label>
                     <input
                       type="number"
                       value={form.rtsp_port}
                       onChange={(e) => setForm((f) => ({ ...f, rtsp_port: Number(e.target.value) }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-2.5 py-2 text-[13px] font-mono text-[#F1F5F9]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-2.5 py-2 text-[13px] font-mono text-cv-text"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Transport</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Transport</label>
                     <select
                       value={form.transport}
                       onChange={(e) => setForm((f) => ({ ...f, transport: e.target.value }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-2.5 py-2 text-[13px] text-[#F1F5F9]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-2.5 py-2 text-[13px] text-cv-text"
                     >
                       <option value="TCP">TCP</option>
                       <option value="UDP">UDP</option>
@@ -676,7 +676,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                 </div>
 
                 <div>
-                  <label className="block text-[12px] text-[#CBD5E1] mb-1">Main stream path</label>
+                  <label className="block text-[12px] text-[#e9dad4] mb-1">Main stream path</label>
                   <input
                     onPaste={e=>{
                       const text=e.clipboardData.getData('text').trim();
@@ -692,26 +692,26 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                     title="Paste an RTSP URL without credentials to fill the host and port"
                     value={form.main_stream_path}
                     onChange={(e) => setForm((f) => ({ ...f, main_stream_path: e.target.value }))}
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9]"
+                    className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[12px] text-[#CBD5E1] mb-1">Substream path</label>
+                  <label className="block text-[12px] text-[#e9dad4] mb-1">Substream path</label>
                   <input
                     value={form.sub_stream_path}
                     onChange={(e) => setForm((f) => ({ ...f, sub_stream_path: e.target.value }))}
-                    className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9]"
+                    className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Stream quality</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Stream quality</label>
                     <select
                       value={form.preferred_profile}
                       onChange={(e) => setForm((f) => ({ ...f, preferred_profile: e.target.value }))}
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text"
                     >
                       <option value="auto">Auto</option>
                       <option value="main">Main Stream</option>
@@ -719,7 +719,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[12px] text-[#CBD5E1] mb-1">Timeout (seconds)</label>
+                    <label className="block text-[12px] text-[#e9dad4] mb-1">Timeout (seconds)</label>
                     <input
                       type="number"
                       min={2}
@@ -728,13 +728,13 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
                       onChange={(e) =>
                         setForm((f) => ({ ...f, connection_timeout: Number(e.target.value) }))
                       }
-                      className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9]"
+                      className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text"
                     />
                   </div>
                 </div>
 
                 <div className="pt-2 flex items-center justify-between">
-                  <span className="text-[13px] font-medium text-[#E2E8F0]">Auto reconnect</span>
+                  <span className="text-[13px] font-medium text-[#f5e9e2]">Auto reconnect</span>
                   <button
                     type="button"
                     role="switch"
@@ -752,12 +752,12 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-[#0A0F17] border-t border-[#1A2430] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 bg-[#22191b] border-t border-cv-border-subtle flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={handleTestConnection}
               disabled={testing}
-              className="inline-flex items-center gap-2 bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[#F1F5F9] text-[13px] font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-2 bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-cv-text text-[13px] font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${testing ? 'animate-spin' : ''}`} />
               {testing ? 'Testing...' : 'Test Connection'}
@@ -765,7 +765,7 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
             {tab === 'advanced' && testResult && (
               <span
                 className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${
-                  testResult.success ? 'text-[#22C58B]' : 'text-[#EF5350]'
+                  testResult.success ? 'text-cv-online' : 'text-cv-offline'
                 }`}
               >
                 {testResult.success ? (
@@ -781,14 +781,14 @@ export const AddCameraModal: React.FC<Props> = ({ groups, onSaved }) => {
           <div className="flex items-center gap-3">
             <button
               onClick={close}
-              className="bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[#E2E8F0] text-[13px] font-medium px-5 py-2 rounded-lg transition-colors"
+              className="bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[#f5e9e2] text-[13px] font-medium px-5 py-2 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white text-[13px] font-medium px-5 py-2 rounded-lg transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 bg-cv-accent hover:bg-cv-accent-hover text-white text-[13px] font-medium px-5 py-2 rounded-lg transition-colors disabled:opacity-60"
             >
               {!isEdit && <Plus className="w-4 h-4 stroke-[2.5]" />}
               {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Camera'}

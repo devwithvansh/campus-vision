@@ -7,15 +7,13 @@ import {
   ChevronDown,
   LayoutGrid,
   Play,
-  Maximize2,
-  Minimize2,
 } from 'lucide-react';
 import { api } from './services/api';
 import { useAppStore } from './stores/useAppStore';
 import { useCameraStatusWS } from './hooks/useCameraStatusWS';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { computeGridTemplate } from './utils/layoutEngine';
-import { TopNavigation } from './components/monitoring/TopNavigation';
+import { TopNavigation, CommandFooter } from './components/monitoring/TopNavigation';
 import { CameraSidebar } from './components/monitoring/CameraSidebar';
 import { CameraTile } from './components/monitoring/CameraTile';
 import { SlideshowBar } from './components/monitoring/SlideshowBar';
@@ -99,6 +97,12 @@ export function App() {
         setAuthGate({ checked: true, required: false, setupNeeded: false, user: null })
       );
   }, []);
+
+  useEffect(() => {
+    const sync = () => setFullscreenMode(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, [setFullscreenMode]);
 
   // Queries
   const realCamerasQ = useQuery({
@@ -243,17 +247,22 @@ export function App() {
     return () => window.clearInterval(id);
   }, [slideshow.enabled, slideshow.paused, expandedCameraId, totalSlides, updateSlideshow]);
 
-  useKeyboardShortcuts({ onNextSlide: nextSlide, onPrevSlide: prevSlide });
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      setFullscreenMode(true);
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-      setFullscreenMode(false);
+  const toggleFullscreen = async () => {
+    // Wait for fullscreenchange before hiding the controls. A rejected
+    // request must leave the operator with a working navigation bar.
+    if (!document.fullscreenEnabled) {
+      setFullscreenMode(!fullscreenMode);
+      return;
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setFullscreenMode(Boolean(document.fullscreenElement));
     }
   };
+
+  useKeyboardShortcuts({ onNextSlide: nextSlide, onPrevSlide: prevSlide, toggleFullscreen });
 
   const handleSwap = (fromId: number, toId: number) => {
     if (fromId === toId) return;
@@ -300,26 +309,26 @@ export function App() {
           }
         />
       ) : null}
-      <div className="w-screen h-screen flex flex-col overflow-hidden bg-[#080C12] text-[#F1F5F9]">
+      <div className="command-app w-screen h-screen flex flex-col overflow-hidden bg-cv-bg text-cv-text">
         {/* Top Navigation Bar */}
         {!fullscreenMode && !controlsHidden && (
-          <TopNavigation onlineCount={onlineCount} totalCount={allCameras.length} />
+          <TopNavigation onFullscreen={toggleFullscreen} onlineCount={onlineCount} totalCount={allCameras.length} />
         )}
 
         {/* Active Page Body */}
         {activeTab === 'live' && (
           <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Compact Sub-Toolbar (matches Screenshot 1 exactly) */}
+            {/* Live view controls */}
             {!fullscreenMode && !controlsHidden && (
-              <div className="h-[46px] shrink-0 bg-[#0A0F17] border-b border-[#1A2430] px-4 flex items-center justify-between gap-4 z-30">
+              <div className="live-tools h-[46px] shrink-0 bg-[#22191b] border-b border-cv-border-subtle px-4 flex items-center justify-between gap-4 z-30">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                     title="Toggle camera sidebar (B)"
                     className={`p-1.5 rounded-md transition-colors ${
                       sidebarOpen
-                        ? 'bg-[#17212D] text-white'
-                        : 'text-[#CBD5E1] hover:text-white hover:bg-[#111923]'
+                        ? 'bg-cv-elevated text-white'
+                        : 'text-[#e9dad4] hover:text-white hover:bg-cv-surface2'
                     }`}
                   >
                     <Menu className="w-[18px] h-[18px]" />
@@ -329,18 +338,18 @@ export function App() {
                     <select
                       value={activeGroupFilter}
                       onChange={(e) => setActiveGroupFilter(e.target.value)}
-                      className="appearance-none bg-transparent hover:bg-[#111923] rounded-md pl-2 pr-7 py-1 text-[14px] font-medium text-[#E2E8F0] focus:outline-none cursor-pointer"
+                      className="appearance-none bg-transparent hover:bg-cv-surface2 rounded-md pl-2 pr-7 py-1 text-[14px] font-medium text-[#f5e9e2] focus:outline-none cursor-pointer"
                     >
-                      <option value="all" className="bg-[#0D131C]">
+                      <option value="all" className="bg-cv-surface">
                         All Campus
                       </option>
                       {groupNames.map((g) => (
-                        <option key={g} value={g} className="bg-[#0D131C]">
+                        <option key={g} value={g} className="bg-cv-surface">
                           {g}
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-1.5 top-1/2 -translate-y-1/2" />
+                    <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-1.5 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
@@ -349,8 +358,8 @@ export function App() {
                     onClick={() => setSelectCamerasOpen(!selectCamerasOpen)}
                     className={`px-3.5 py-[6px] rounded-[7px] text-[13px] font-medium border transition-colors ${
                       selectCamerasOpen
-                        ? 'bg-[#1E7CF5] border-[#1E7CF5] text-white'
-                        : 'bg-[#0D131C] border-[#25303D] text-[#E2E8F0] hover:bg-[#17212D]'
+                        ? 'bg-cv-accent border-cv-accent text-white'
+                        : 'bg-cv-surface border-cv-border text-[#f5e9e2] hover:bg-cv-elevated'
                     }`}
                   >
                     Select Cameras
@@ -360,8 +369,8 @@ export function App() {
                     onClick={() => setLayoutSelectorOpen(!layoutSelectorOpen)}
                     className={`inline-flex items-center gap-2 px-3.5 py-[6px] rounded-[7px] text-[13px] font-medium border transition-colors ${
                       layoutSelectorOpen
-                        ? 'bg-[#1E7CF5] border-[#1E7CF5] text-white'
-                        : 'bg-[#0D131C] border-[#25303D] text-[#E2E8F0] hover:bg-[#17212D]'
+                        ? 'bg-cv-accent border-cv-accent text-white'
+                        : 'bg-cv-surface border-cv-border text-[#f5e9e2] hover:bg-cv-elevated'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -373,37 +382,26 @@ export function App() {
                     onClick={() => setSlideshowSettingsOpen(!slideshowSettingsOpen)}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-[6px] rounded-[7px] text-[13px] font-medium border transition-colors ${
                       slideshow.enabled || slideshowSettingsOpen
-                        ? 'bg-[#1E7CF5] border-[#1E7CF5] text-white'
-                        : 'bg-[#0D131C] border-[#25303D] text-[#E2E8F0] hover:bg-[#17212D]'
+                        ? 'bg-cv-accent border-cv-accent text-white'
+                        : 'bg-cv-surface border-cv-border text-[#f5e9e2] hover:bg-cv-elevated'
                     }`}
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     Slideshow
                   </button>
 
-                  <button
-                    onClick={toggleFullscreen}
-                    title="Fullscreen (F)"
-                    className="p-[7px] rounded-[7px] bg-[#0D131C] border border-[#25303D] text-[#E2E8F0] hover:bg-[#17212D] transition-colors"
-                  >
-                    {fullscreenMode ? (
-                      <Minimize2 className="w-4 h-4" />
-                    ) : (
-                      <Maximize2 className="w-4 h-4" />
-                    )}
-                  </button>
                 </div>
               </div>
             )}
 
             {/* Main Area: Sidebar + Live Camera Grid */}
             <div className="flex-1 flex overflow-hidden relative">
-              <CameraSidebar
+              {!fullscreenMode && <CameraSidebar
                 cameras={allCameras}
                 onOpenCamera={(cam) => setExpandedCameraId(cam.id)}
-              />
+              />}
 
-              <main className="flex-1 overflow-hidden p-1.5 bg-[#080C12]">
+              <main className="flex-1 overflow-hidden p-1.5 bg-cv-bg">
                 {allCameras.length === 0 ? (
                   <EmptyState />
                 ) : !displayedCameras.length ? <div className="p-8 text-center">No available cameras in this view. Check the source and offline filter.</div> : (
@@ -510,6 +508,8 @@ export function App() {
             onSavedView={() => qc.invalidateQueries({ queryKey: ['views'] })}
           />
         )}
+
+        {!controlsHidden && !fullscreenMode && <CommandFooter user={authGate.user?.username} demo={demoMode} />}
 
         {/* Floating Panels, Drawers & Modals */}
         <LayoutSelector />

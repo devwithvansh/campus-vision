@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 80" fill="#310d12">
+ <defs>
+  <g id="pine"><path d="M0 0 -6 12 -3 11 -9 21 -5 20 -12 32 12 32 5 20 9 21 3 11 6 12Z"/></g>
+  <g id="tower" stroke="#b33c39" stroke-width="1">
+    <path d="M0 48 5 10H21L26 48M4 16 25 44M22 16 1 44M12 0V-10" fill="none"/>
+    <path d="M1 14V3H25V14H28V16H-2V14Z"/>
+    <path d="M-3 3 6 -2H20L29 3Z"/>
+    <path fill="#ffc782" stroke="none" d="M4 6H9V11H4ZM11 6H16V11H11ZM18 6H22V11H18Z"/>
+  </g>
+ </defs>
+ <path fill="#5b121b" stroke="#b33c39" d="M0 54 67 22 96 32 144 14 210 44 277 26 325 39 354 31 388 46 458 30 540 67V80H0Z"/>
+ <path fill="#310d12" stroke="#b33c39" d="M0 59 84 39 121 44 180 29 219 40 234 39 268 49 303 42 349 52 397 41 449 60 512 57 540 74V80H0Z"/>
+ <use href="#tower" x="203" y="29"/>
+ <path d="M0 66 172 57 258 69 415 61 540 75V80H0Z"/>
+ <use href="#pine" x="132" y="38"/><use href="#pine" x="145" y="32"/><use href="#pine" x="158" y="45"/>
+ <use href="#pine" x="187" y="44"/><use href="#pine" x="232" y="50"/><use href="#pine" x="247" y="43"/>
+ <use href="#pine" x="319" y="46"/><use href="#pine" x="333" y="37"/><use href="#pine" x="344" y="44"/>
+ <use href="#pine" x="361" y="42"/><use href="#pine" x="375" y="50"/>
+ <path d="M0 76H390" stroke="#b33c39" stroke-dasharray="15 4"/>
+</svg>

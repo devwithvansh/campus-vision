@@ -43,16 +43,16 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
   const rotatingCount = Math.max(0, slideshow.camerasPerScreen - pinnedCams.length);
 
   return (
-    <aside className="fixed top-[54px] right-0 bottom-0 z-50 w-[400px] max-w-full bg-[#0D131C] border-l border-[#25303D] shadow-2xl flex flex-col">
+    <aside className="fixed command-drawer right-0 bottom-0 z-50 w-[400px] max-w-full bg-cv-surface border-l border-cv-border shadow-2xl flex flex-col">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-[#1A2430] flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-cv-border-subtle flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <PlaySquare className="w-5 h-5 text-[#1E7CF5]" />
-          <h2 className="text-[18px] font-semibold text-[#F1F5F9]">Slideshow Settings</h2>
+          <PlaySquare className="w-5 h-5 text-[#ff9485]" />
+          <h2 className="text-[18px] font-semibold text-cv-text">Slideshow Settings</h2>
         </div>
         <button
           onClick={() => setSlideshowSettingsOpen(false)}
-          className="p-1 text-[#94A3B8] hover:text-white rounded-md"
+          className="p-1 text-cv-text-secondary hover:text-white rounded-md"
         >
           <X className="w-5 h-5" />
         </button>
@@ -60,50 +60,50 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto p-5 space-y-4">
-        <select aria-label="Load preset" className="w-full bg-[#101925] p-2 text-sm" value="" onChange={e=>{
+        <select aria-label="Load preset" className="w-full bg-[#22191b] p-2 text-sm" value="" onChange={e=>{
           const c=presets.find(p=>String(p.id)===e.target.value)?.configuration;
           if(c?.slideshow){setSelectedCameraIds(c.selectedCameraIds);setActiveGroupFilter(c.activeGroupFilter);updateSlideshow({...c.slideshow,enabled:false,currentSlide:0})}
         }}><option value="">Load saved preset…</option>{presets.filter(p=>!!p.configuration?.demoMode===demoMode).map(p=><option key={p.id} value={p.id}>{p.playlist_name}</option>)}</select>
         <div className="grid grid-cols-[1fr_140px] gap-3">
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
               Camera source
             </label>
             <div className="relative">
               <select
                 value={slideshow.source}
                 onChange={(e) => updateSlideshow({ source: e.target.value as any })}
-                className="w-full appearance-none bg-[#080C12] border border-[#25303D] rounded-lg pl-3 pr-8 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                className="w-full appearance-none bg-cv-bg border border-cv-border rounded-lg pl-3 pr-8 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
               >
                 <option value="all">All cameras ({cameras.length})</option>
                 <option value="selected">Selected cameras</option>
                 <option value="group">Active group</option>
               </select>
-              <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-2.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
               Cameras per screen
             </label>
-            <div className="flex items-center justify-between bg-[#080C12] border border-[#25303D] rounded-lg px-1 py-1">
+            <div className="flex items-center justify-between bg-cv-bg border border-cv-border rounded-lg px-1 py-1">
               <button
                 onClick={() =>
                   updateSlideshow({ camerasPerScreen: Math.max(1, slideshow.camerasPerScreen - 1) })
                 }
-                className="p-1.5 text-[#CBD5E1] hover:bg-[#17212D] rounded"
+                className="p-1.5 text-[#e9dad4] hover:bg-cv-elevated rounded"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="font-mono text-[13px] text-[#F1F5F9]">
+              <span className="font-mono text-[13px] text-cv-text">
                 {slideshow.camerasPerScreen}
               </span>
               <button
                 onClick={() =>
                   updateSlideshow({ camerasPerScreen: Math.min(64, slideshow.camerasPerScreen + 1) })
                 }
-                className="p-1.5 text-[#CBD5E1] hover:bg-[#17212D] rounded"
+                className="p-1.5 text-[#e9dad4] hover:bg-cv-elevated rounded"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -112,15 +112,15 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
         </div>
 
         <div>
-          <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+          <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
             Rotation mode
           </label>
           <div className="relative">
-            <Pin className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Pin className="w-3.5 h-3.5 text-cv-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <select
               value={slideshow.mode}
               onChange={(e) => updateSlideshow({ mode: e.target.value as SlideshowMode })}
-              className="w-full appearance-none bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-8 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+              className="w-full appearance-none bg-cv-bg border border-cv-border rounded-lg pl-9 pr-8 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
             >
               <option value="pinned">Pinned camera rotation</option>
               <option value="batch">Batch rotation</option>
@@ -131,14 +131,14 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
               <option value="group">Group rotation</option>
               <option value="saved_view">Saved views</option><option value="playlist">Custom playlist</option>
             </select>
-            <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-2.5 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 
-        {slideshow.mode==='sliding'&&<label>Advance by <input type="number" className="w-16 bg-slate-800" value={slideshow.slideStep} onChange={e=>updateSlideshow({slideStep:Math.min(slideshow.camerasPerScreen,Math.max(1,+e.target.value))})}/></label>}
+        {slideshow.mode==='sliding'&&<label>Advance by <input type="number" className="w-16 bg-cv-elevated" value={slideshow.slideStep} onChange={e=>updateSlideshow({slideStep:Math.min(slideshow.camerasPerScreen,Math.max(1,+e.target.value))})}/></label>}
         {slideshow.mode==='playlist'&&<div className="text-sm space-y-2">
-          <label>Seconds per new item <input className="bg-slate-800 w-20" type="number" value={seconds} onChange={e=>setSeconds(Math.max(3,Math.min(3600,+e.target.value)))}/></label>
-          <select value="" className="w-full bg-slate-800 p-2" onChange={e=>updateSlideshow({playlist:[...slideshow.playlist||[],{id:Number(e.target.value),seconds}]})}>
+          <label>Seconds per new item <input className="bg-cv-elevated w-20" type="number" value={seconds} onChange={e=>setSeconds(Math.max(3,Math.min(3600,+e.target.value)))}/></label>
+          <select value="" className="w-full bg-cv-elevated p-2" onChange={e=>updateSlideshow({playlist:[...slideshow.playlist||[],{id:Number(e.target.value),seconds}]})}>
             <option value="">Add saved view…</option>{views.map(v=><option key={v.id} value={v.id}>{v.view_name}</option>)}
           </select>
           {slideshow.playlist?.map((item,i,list)=><div key={i}>{views.find(v=>v.id===item.id)?.view_name} · {item.seconds}s
@@ -146,12 +146,12 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
             <button className="ml-3" onClick={()=>updateSlideshow({playlist:list.filter((_,k)=>k!==i)})}>Remove</button></div>)}
         </div>}
         {slideshow.mode==='pinned'&&<>
-        <div className="bg-[#0B121B] border border-[#1E2C3E] rounded-xl p-3.5 space-y-2.5">
+        <div className="bg-[#171316] border border-[#493036] rounded-xl p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#F1F5F9]">Pinned Cameras</span>
+            <span className="text-[13px] font-medium text-cv-text">Pinned Cameras</span>
             <button
               onClick={() => setPinPickerOpen((v) => !v)}
-              className="text-[12px] font-medium text-[#3B82F6] hover:text-[#60A5FA]"
+              className="text-[12px] font-medium text-[#ff9485] hover:text-[#ffccaa]"
             >
               + Add
             </button>
@@ -161,9 +161,9 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
             {pinnedCams.map((cam) => (
               <span
                 key={cam.id}
-                className="inline-flex items-center gap-1.5 bg-[#111923] border border-[#25303D] rounded-full px-3 py-1 text-[12px] text-[#E2E8F0]"
+                className="inline-flex items-center gap-1.5 bg-cv-surface2 border border-cv-border rounded-full px-3 py-1 text-[12px] text-[#f5e9e2]"
               >
-                <Pin className="w-3 h-3 text-[#1E7CF5] fill-[#1E7CF5]" />
+                <Pin className="w-3 h-3 text-[#ff9485] fill-cv-accent" />
                 {cam.camera_name}
                 <button
                   onClick={() =>
@@ -171,19 +171,19 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
                       pinnedCameraIds: slideshow.pinnedCameraIds.filter((id) => id !== cam.id),
                     })
                   }
-                  className="text-[#94A3B8] hover:text-white ml-0.5"
+                  className="text-cv-text-secondary hover:text-white ml-0.5"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
             {pinnedCams.length === 0 && (
-              <span className="text-[12px] text-[#64748B]">No pinned cameras yet</span>
+              <span className="text-[12px] text-cv-muted">No pinned cameras yet</span>
             )}
           </div>
 
           {pinPickerOpen && unpinnedCams.length > 0 && (
-            <div className="max-h-32 overflow-y-auto bg-[#080C12] border border-[#25303D] rounded-lg p-1 space-y-0.5">
+            <div className="max-h-32 overflow-y-auto bg-cv-bg border border-cv-border rounded-lg p-1 space-y-0.5">
               {unpinnedCams.map((c) => (
                 <button
                   key={c.id}
@@ -193,7 +193,7 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
                     });
                     setPinPickerOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 text-[12px] text-[#CBD5E1] hover:bg-[#17212D] rounded"
+                  className="w-full text-left px-2.5 py-1.5 text-[12px] text-[#e9dad4] hover:bg-cv-elevated rounded"
                 >
                   {c.camera_name}
                 </button>
@@ -201,7 +201,7 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
             </div>
           )}
 
-          <p className="text-[11px] text-[#94A3B8]">
+          <p className="text-[11px] text-cv-text-secondary">
             {pinnedCams.length} {pinnedCams.length === 1 ? 'camera stays' : 'cameras stay'} visible
             while {rotatingCount} rotate.
           </p>
@@ -209,10 +209,10 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
 
         {/* Interval & Transition */}
         </>}
-        <label className="text-sm">Custom interval (seconds) <input type="number" min="3" max="3600" className="bg-slate-800 p-1 w-20" value={slideshow.intervalSeconds} onChange={e=>updateSlideshow({intervalSeconds:Math.min(3600,Math.max(3,+e.target.value))})}/></label>
+        <label className="text-sm">Custom interval (seconds) <input type="number" min="3" max="3600" className="bg-cv-elevated p-1 w-20" value={slideshow.intervalSeconds} onChange={e=>updateSlideshow({intervalSeconds:Math.min(3600,Math.max(3,+e.target.value))})}/></label>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
               Rotation interval
             </label>
             <div className="relative">
@@ -222,7 +222,7 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
                   const sec = Number(e.target.value);
                   updateSlideshow({ intervalSeconds: sec, remainingSeconds: sec });
                 }}
-                className="w-full appearance-none bg-[#080C12] border border-[#25303D] rounded-lg pl-3 pr-8 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                className="w-full appearance-none bg-cv-bg border border-cv-border rounded-lg pl-3 pr-8 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
               >
                 <option value={3}>3 seconds</option>
                 <option value={5}>5 seconds</option>
@@ -235,31 +235,31 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
                 <option value={120}>2 minutes</option>
                 <option value={300}>5 minutes</option>
               </select>
-              <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-2.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
               Transition
             </label>
             <div className="relative">
               <select
                 value={slideshow.transition}
                 onChange={(e) => updateSlideshow({ transition: e.target.value as any })}
-                className="w-full appearance-none bg-[#080C12] border border-[#25303D] rounded-lg pl-3 pr-8 py-2 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                className="w-full appearance-none bg-cv-bg border border-cv-border rounded-lg pl-3 pr-8 py-2 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
               >
                 <option value="crossfade">Crossfade</option>
                 <option value="fade">Subtle Fade</option>
                 <option value="instant">Instant Cut</option>
               </select>
-              <ChevronDown className="pointer-events-none w-4 h-4 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDown className="pointer-events-none w-4 h-4 text-cv-text-secondary absolute right-2.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
         </div>
 
         {/* Toggle options */}
-        <div className="pt-2 space-y-3 border-t border-[#1A2430]">
+        <div className="pt-2 space-y-3 border-t border-cv-border-subtle">
           {[
             {
               key: 'skipOffline',
@@ -278,7 +278,7 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
             },
           ].map((item) => (
             <div key={item.key} className="flex items-center justify-between">
-              <span className="text-[13px] text-[#E2E8F0]">{item.label}</span>
+              <span className="text-[13px] text-[#f5e9e2]">{item.label}</span>
               <button
                 type="button"
                 role="switch"
@@ -295,16 +295,16 @@ export const SlideshowSettingsDrawer: React.FC<Props> = ({ cameras,views }) => {
       </div>
 
       {/* Footer */}
-      <div className="p-4 bg-[#0A0F17] border-t border-[#1A2430] flex items-center gap-3">
+      <div className="p-4 bg-[#22191b] border-t border-cv-border-subtle flex items-center gap-3">
         <button
           onClick={save}
-          className="flex-1 py-2.5 rounded-lg bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[13px] font-medium text-[#E2E8F0] transition-colors"
+          className="flex-1 py-2.5 rounded-lg bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[13px] font-medium text-[#f5e9e2] transition-colors"
         >
           Save preset
         </button>
         <button
           onClick={startSlideshow}
-          className="flex-[1.4] inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white text-[13px] font-medium transition-colors"
+          className="flex-[1.4] inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-cv-accent hover:bg-cv-accent-hover text-white text-[13px] font-medium transition-colors"
         >
           <Play className="w-3.5 h-3.5 fill-current" />
           Start Slideshow

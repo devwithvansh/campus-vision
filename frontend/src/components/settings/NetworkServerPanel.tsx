@@ -81,7 +81,7 @@ export const NetworkServerPanel: React.FC = () => {
       addToast({
         type: 'success',
         title: 'Saved to server-config.ini',
-        description: `New URL: ${res.resolved?.client_url}. Restart Campus Vision to apply.`,
+        description: `New URL: ${res.resolved?.client_url}. Restart Chakra SRE Campus View to apply.`,
       });
       await loadAll();
     } catch (err: any) {
@@ -105,52 +105,52 @@ export const NetworkServerPanel: React.FC = () => {
   };
 
   if (loading) {
-    return <div className="text-[13px] text-[#94A3B8]">Loading server-config.ini...</div>;
+    return <div className="text-[13px] text-cv-text-secondary">Loading server-config.ini...</div>;
   }
 
   return (
     <div className="space-y-4">
       {/* Live Status Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3 rounded-xl bg-[#080C12] border border-[#1A2430]">
-          <div className="text-[10px] uppercase text-[#64748B]">Mode</div>
-          <div className="text-[13px] font-semibold text-[#F1F5F9] mt-0.5">
+        <div className="p-3 rounded-xl bg-cv-bg border border-cv-border-subtle">
+          <div className="text-[10px] uppercase text-cv-muted">Mode</div>
+          <div className="text-[13px] font-semibold text-cv-text mt-0.5">
             {data?.resolved?.mode || 'LOCAL'}
           </div>
         </div>
-        <div className="p-3 rounded-xl bg-[#080C12] border border-[#1A2430]">
-          <div className="text-[10px] uppercase text-[#64748B]">Server IP</div>
-          <div className="text-[13px] font-mono text-[#22C58B] mt-0.5">
+        <div className="p-3 rounded-xl bg-cv-bg border border-cv-border-subtle">
+          <div className="text-[10px] uppercase text-cv-muted">Server IP</div>
+          <div className="text-[13px] font-mono text-cv-online mt-0.5">
             {data?.resolved?.advertised_ip || '127.0.0.1'}
           </div>
         </div>
-        <div className="p-3 rounded-xl bg-[#080C12] border border-[#1A2430]">
-          <div className="text-[10px] uppercase text-[#64748B]">Clients</div>
-          <div className="text-[13px] font-mono text-[#F1F5F9] mt-0.5">
+        <div className="p-3 rounded-xl bg-cv-bg border border-cv-border-subtle">
+          <div className="text-[10px] uppercase text-cv-muted">Clients</div>
+          <div className="text-[13px] font-mono text-cv-text mt-0.5">
             {data?.connected_clients ?? 0} connected
           </div>
         </div>
-        <div className="p-3 rounded-xl bg-[#080C12] border border-[#1A2430]">
-          <div className="text-[10px] uppercase text-[#64748B]">HTTPS</div>
-          <div className="text-[13px] font-semibold text-[#CBD5E1] mt-0.5">
+        <div className="p-3 rounded-xl bg-cv-bg border border-cv-border-subtle">
+          <div className="text-[10px] uppercase text-cv-muted">HTTPS</div>
+          <div className="text-[13px] font-semibold text-[#e9dad4] mt-0.5">
             {form.enable_https ? (data?.https_cert_present ? 'Enabled' : 'Cert on restart') : 'Disabled'}
           </div>
         </div>
       </div>
 
       {/* Client URL Copy Box */}
-      <div className="p-3.5 rounded-xl bg-[#080C12] border border-[#1A2430] flex items-center justify-between gap-3">
+      <div className="p-3.5 rounded-xl bg-cv-bg border border-cv-border-subtle flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[11px] text-[#64748B]">Client Access URL</div>
-          <div className="text-[13px] font-mono text-[#60A5FA] truncate">
+          <div className="text-[11px] text-cv-muted">Client Access URL</div>
+          <div className="text-[13px] font-mono text-[#ff9485] truncate">
             {data?.resolved?.client_url}
           </div>
         </div>
         <button
           onClick={copyUrl}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[12px] text-[#E2E8F0] shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[12px] text-[#f5e9e2] shrink-0"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-[#22C58B]" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-cv-online" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? 'Copied' : 'Copy URL'}
         </button>
       </div>
@@ -165,7 +165,7 @@ export const NetworkServerPanel: React.FC = () => {
       {/* Editable Settings (writes directly to server-config.ini) */}
       <div className="grid grid-cols-2 gap-3 text-[12px]">
         <div>
-          <label className="block text-[#94A3B8] mb-1">Hosting Mode</label>
+          <label className="block text-cv-text-secondary mb-1">Hosting Mode</label>
           <select
             value={form.mode}
             onChange={(e) =>
@@ -175,7 +175,7 @@ export const NetworkServerPanel: React.FC = () => {
                 enable_lan_access: e.target.value === 'LAN',
               }))
             }
-            className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[#F1F5F9]"
+            className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-cv-text"
           >
             <option value="LOCAL">LOCAL (This PC only)</option>
             <option value="LAN">LAN (Thin Clients)</option>
@@ -183,11 +183,11 @@ export const NetworkServerPanel: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[#94A3B8] mb-1">IP Selection</label>
+          <label className="block text-cv-text-secondary mb-1">IP Selection</label>
           <select
             value={form.ip_mode}
             onChange={(e) => setForm((f) => ({ ...f, ip_mode: e.target.value }))}
-            className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[#F1F5F9]"
+            className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-cv-text"
           >
             <option value="AUTO">Automatic Detection</option>
             <option value="MANUAL">Manual IP</option>
@@ -195,11 +195,11 @@ export const NetworkServerPanel: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[#94A3B8] mb-1">Network Adapter</label>
+          <label className="block text-cv-text-secondary mb-1">Network Adapter</label>
           <select
             value={form.preferred_adapter}
             onChange={(e) => setForm((f) => ({ ...f, preferred_adapter: e.target.value }))}
-            className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[#F1F5F9]"
+            className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-cv-text"
           >
             <option value="">Auto-select best adapter</option>
             {adapters.map((a) => (
@@ -211,42 +211,42 @@ export const NetworkServerPanel: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[#94A3B8] mb-1">Application Port</label>
+          <label className="block text-cv-text-secondary mb-1">Application Port</label>
           <input
             type="number"
             value={form.port}
             onChange={(e) => setForm((f) => ({ ...f, port: Number(e.target.value) }))}
-            className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 font-mono text-[#F1F5F9]"
+            className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 font-mono text-cv-text"
           />
         </div>
 
         {form.ip_mode === 'MANUAL' && (
           <div className="col-span-2">
-            <label className="block text-[#94A3B8] mb-1">Manual Server IPv4 Address</label>
+            <label className="block text-cv-text-secondary mb-1">Manual Server IPv4 Address</label>
             <input
               value={form.server_ip}
               onChange={(e) => setForm((f) => ({ ...f, server_ip: e.target.value }))}
               placeholder="192.168.1.100"
-              className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 font-mono text-[#F1F5F9]"
+              className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 font-mono text-cv-text"
             />
           </div>
         )}
 
         <div className="col-span-2">
-          <label className="block text-[#94A3B8] mb-1">Authorized LAN Subnets (CIDR, comma-separated)</label>
+          <label className="block text-cv-text-secondary mb-1">Authorized LAN Subnets (CIDR, comma-separated)</label>
           <input
             value={form.allowed_subnets}
             onChange={(e) => setForm((f) => ({ ...f, allowed_subnets: e.target.value }))}
             placeholder="192.168.1.0/24"
-            className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 font-mono text-[#F1F5F9]"
+            className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 font-mono text-cv-text"
           />
         </div>
       </div>
 
       {/* Security Toggles */}
-      <div className="pt-2 border-t border-[#1A2430] space-y-2.5 text-[13px]">
+      <div className="pt-2 border-t border-cv-border-subtle space-y-2.5 text-[13px]">
         <div className="flex items-center justify-between">
-          <span className="text-[#E2E8F0]">Require Login (Recommended for LAN)</span>
+          <span className="text-[#f5e9e2]">Require Login (Recommended for LAN)</span>
           <button
             type="button"
             data-checked={form.require_login}
@@ -257,7 +257,7 @@ export const NetworkServerPanel: React.FC = () => {
           </button>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[#E2E8F0]">Enable Offline HTTPS</span>
+          <span className="text-[#f5e9e2]">Enable Offline HTTPS</span>
           <button
             type="button"
             data-checked={form.enable_https}
@@ -270,10 +270,10 @@ export const NetworkServerPanel: React.FC = () => {
       </div>
 
       {/* Actions */}
-      <div className="pt-3 border-t border-[#1A2430] flex items-center justify-between gap-2">
+      <div className="pt-3 border-t border-cv-border-subtle flex items-center justify-between gap-2">
         <button
           onClick={handleTest}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[12px] text-[#E2E8F0]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[12px] text-[#f5e9e2]"
         >
           <Wifi className="w-3.5 h-3.5" /> Test Configuration
         </button>
@@ -282,7 +282,7 @@ export const NetworkServerPanel: React.FC = () => {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white text-[12px] font-medium disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cv-accent hover:bg-cv-accent-hover text-white text-[12px] font-medium disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Configuration'}
           </button>
@@ -296,7 +296,7 @@ export const NetworkServerPanel: React.FC = () => {
                 description: 'Run Restart-CampusVision.bat to reconnect on the new address.',
               });
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[12px] text-[#E2E8F0]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[12px] text-[#f5e9e2]"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Apply &amp; Restart
           </button>

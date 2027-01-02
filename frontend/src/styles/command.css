@@ -1,0 +1,227 @@
+/* The camera wall keeps its own black levels. All artwork is served locally. */
+:root {
+  color-scheme: dark;
+  --scale: 1;
+  --screen-height: calc(100dvh / var(--scale));
+  --banner: clamp(50px, calc(var(--screen-height) * .073), 70px);
+  --header: calc(var(--banner) + 44px);
+  --highlight: #ff9485;
+  --line: #5b4043;
+  --panel: #2a2022;
+  --backdrop: radial-gradient(ellipse at 50% 12%, #522027, transparent 64%), #171316;
+}
+:root[data-theme='true-black'] { --backdrop: #000; --panel: #0b090a; --line: #32262a }
+#root { zoom:var(--scale) }
+.command-app { width:100%; height:var(--screen-height); background: var(--backdrop) }
+.command-header { flex: none; z-index: 40; box-shadow: 0 3px 18px #0003 }
+.masthead {
+  width: 100%; height: var(--banner); display: grid; place-items: center;
+  position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(ellipse at 50% 110%, #a42129, transparent 70%), #580d17;
+  border-bottom: 1px solid #dba87065;
+}
+.ridge {
+  position: absolute; inset: 0 auto 0 0; width: 40%; z-index: -2;
+  background: url('/ridge.svg') left bottom / 100% 100% no-repeat;
+  mask-image: linear-gradient(90deg, black 50%, transparent);
+}
+.ridge.east { left: auto; right: 0; transform: scaleX(-1) }
+.masthead::before, .masthead::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--banner) * 2.02); z-index: -1; mask-image: linear-gradient(to right, black 65%, transparent);
+  background: url('/checkpoint.webp') left 62% / auto 136% no-repeat;
+}
+.masthead::after { left: auto; right: 0; mask-image: linear-gradient(to left, black 65%, transparent); background-position: right 62% }
+.wordmark {
+  display: flex; align-items: center; gap: 12px; font-size: clamp(18px,calc(1.72vw / var(--scale)),28px);
+  font-weight: 800; line-height: 1.15; letter-spacing: .044em; text-shadow: 0 2px 8px #2b090c;
+}
+.wordmark b { color: #ffdb95 }
+.wordmark img { width: calc(var(--banner) * .68); filter: drop-shadow(0 0 8px #f1ad6955) }
+.wordmark small, .eyebrow {
+  display: flex; align-items: center; justify-content: center; gap: 10px; text-transform: uppercase;
+  color: #ffe8ca; font: 600 clamp(8px,calc(.7vw / var(--scale)),11px)/1.25 Inter,sans-serif; letter-spacing: .27em; margin-top: 4px;
+}
+.wordmark small::before,.wordmark small::after,.eyebrow::before,.eyebrow::after {
+  content: ''; height: 1px; width: 30px; background: #f1ad69;
+}
+.command-line,.command-tools,.command-line nav,.command-line button,.online-count,
+.command-footer,.command-footer strong,.welcome-actions,.action,.outline-btn,.launch-demo {
+  display: flex; align-items: center; gap: 8px;
+}
+.command-line {
+  background: linear-gradient(#541821,#3b1219); height: 44px; padding: 0 1.3vw;
+  justify-content: space-between; border-bottom: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.command-line nav { height: 100%; gap: clamp(4px,1.3vw,28px) }
+.command-line nav button { height: 100%; position: relative; padding: 0 9px; color: #f5e9e2 }
+.command-line nav [aria-current] { color:  #ffe5be; background: linear-gradient(transparent,#d6373d15) }
+.command-line nav [aria-current]::after {
+  content: ''; position: absolute; inset: auto 0 -1px; background: #ff6957; height: 3px;
+  border-radius: 3px; box-shadow: 0 0 10px #d6373d94;
+}
+.command-line button:hover { color: white; background-color: #bc26322a }
+.command-tools > button { padding: 7px; border-radius: 7px }
+.command-tools > button[title] { color: #f5e9e2 }
+.command-tools .demo-exit { color: #ffd591; background: #f4a33415; font-size: 12px }
+.command-tools time { font: 600 13px 'JetBrains Mono',monospace; border-left: 1px solid #5b4043; padding-left: 14px }
+.online-count { font-size: 12px; color: #e9dad4; margin-right: 8px }
+.online-count i { width: 7px; height: 7px; background: #b59f99; border-radius: 50% }
+.online-count .lit { background: #3df5aa; box-shadow: 0 0 9px #3df5aa88 }
+.action,.outline-btn,.command-tools .action { border-radius: 8px; padding: 10px 17px; font-size: 13px; font-weight: 600; justify-content: center }
+.action,.command-tools .action,button.bg-cv-accent {
+  background: linear-gradient(135deg,#ce3036,#a81624); color:white;
+  box-shadow: inset 0 1px 0 #ffdb9577,0 3px 12px #bc263222;
+}
+.command-tools .action { padding: 6px 13px }
+.outline-btn { background:#34272a; border:1px solid #5b4043 }
+.action:hover,.outline-btn:hover,button.bg-cv-accent:hover { filter:brightness(1.14) }
+button:focus-visible { outline: 2px solid var(--highlight) !important; outline-offset:-2px }
+.live-tools { height: 42px; background: #22191b; border-color:var(--line) }
+.live-tools select { max-width: 29vw }
+.command-footer {
+  flex: none; height:24px; background: #260e13; border-top:1px solid var(--line);
+  padding: 0 16px; color:#cbbab5; font: 500 10px 'JetBrains Mono',monospace;
+}
+.command-footer svg { color:var(--highlight) }
+.command-footer strong { color:#ffd591 }
+.footer-name { font:600 9px Inter,sans-serif; letter-spacing:.21em }
+.footer-name span { color:var(--highlight); padding:0 4px }
+.footer-rule { flex:1; height:1px; background:#5b4043; margin:0 10px }
+.command-drawer { top: var(--header) }
+.layout-panel { top:calc(var(--header) + 44px); max-height:calc(var(--screen-height) - var(--header) - 52px); overflow-y:auto }
+
+/* Shared surfaces across the wall, editor, settings, drawers and dialogs. */
+.command-app :is(input,select,textarea):focus { border-color:#ff9485; outline-color:var(--highlight) }
+.command-app .fixed.inset-0 > div:first-child,.layout-panel,.command-drawer,.login-scene>div {
+  border-color:#804244; box-shadow:0 24px 85px #000b, inset 0 1px #dba87055;
+  background:linear-gradient(145deg,#34191c80,transparent 32%),var(--panel);
+}
+.command-app .fixed.inset-0 > div:first-child { max-height:calc(var(--screen-height) * .94); overflow-y:auto }
+.command-app .station-page,.welcome { background: var(--backdrop) }
+.command-app .station-page h1 { display:flex; align-items:center; gap:11px; letter-spacing:-.025em }
+.station-page h1::before { content:''; width:4px; height:22px; background:var(--highlight); border-radius:4px; box-shadow:0 0 12px #d6373d59 }
+.feed-frame { border-radius:7px }
+.feed-frame:hover { border-color:#ff9485 }
+.command-app .cam-card { transition: border-color .2s,box-shadow .2s; background:linear-gradient(115deg,#3e2023,var(--panel)) }
+.command-app .cam-card:hover { border-color:#804244; box-shadow:0 6px 14px #0b090a66 }
+.cam-state,.edit-cam { position:absolute; top:10px; background:#260e13e6; border:1px solid #ffffff30; border-radius:6px; padding:5px 8px }
+.cam-state { left:10px; font:600 10px 'JetBrains Mono',monospace; text-transform:uppercase; letter-spacing:.06em; color:#ffce93 }
+.cam-state.connected { color:#61f4be }
+.edit-cam { right:10px }
+.camera-art { display:grid; place-items:center; align-content:center; gap:8px; width:100%; height:100%; color:#ffe8ca; font-size:11px }
+.camera-empty::before, .view-empty::before {
+  content:''; display:block; background:url('/checkpoint.webp') center / cover;
+  width:min(380px,70vw); aspect-ratio:3; margin:0 auto 20px; border-radius:14px; border:1px solid var(--line);
+}
+.view-empty > svg { display:none }
+.camera-empty { font-size:13px }
+.camera-page table tr:hover { background:#3e2023 }
+.login-scene { background: linear-gradient(#201619aa,#0b090a88),url('/checkpoint.webp') center / cover; overflow:auto }
+.login-scene>div { margin:auto }
+.welcome {
+  width:100%; height:100%; display:flex; padding:18px; overflow:auto;
+  background:linear-gradient(90deg,#dba87006 1px,transparent 1px) center / 44px 44px,
+    linear-gradient(#dba87006 1px,transparent 1px) center / 44px 44px, var(--backdrop);
+}
+.welcome section {
+  width:min(100%,740px); margin:auto; border-radius:20px; overflow:hidden; flex:none;
+  background:linear-gradient(120deg,#34191c,#201619 62%,#3e2023);
+  border:1px solid #804244; text-align:center; box-shadow:0 25px 80px #0005;
+}
+.welcome-scene {
+  height:clamp(110px,calc(var(--screen-height) * .23),238px); background:linear-gradient(transparent 82%,#201619),url('/checkpoint.webp') center 57% / cover;
+  display:grid; place-items:center;
+}
+.focus-icon { color:#ffdb95; padding:15px; border-radius:18px; border:1px solid #ffdb9588; background:#56222a99; box-shadow:0 0 38px #d6373d38,inset 0 0 18px #bc263244 }
+.welcome-body { padding:24px 14px 23px }
+.eyebrow { color:var(--highlight); font-size:10px; margin:0 }
+.welcome h1 { margin:10px 0 5px; font-weight:700; font-size:clamp(22px,2vw,30px); letter-spacing:-.035em }
+.welcome p { color:#cbbab5; font-size:14px }
+.welcome-actions { justify-content:center; gap:12px; margin:23px 0 }
+.launch-demo { margin:auto; font-size:12px; color:#ff9485; font-weight:500; border-top:1px solid var(--line); padding:18px 24px 0 }
+.launch-demo:hover { color:white }
+@media(max-height:780px) {
+  .welcome section { max-width:600px }
+  .welcome-body { padding:16px 10px }
+  .welcome-actions { margin:16px 0 }
+  .launch-demo { padding-top:12px }
+  .view-empty { margin-top:8px; padding:22px }
+}
+@media(max-width:960px) {
+  .command-tools time, .command-tools .action span { display:none }
+  .command-tools .action { padding:7px }
+  .command-line nav { gap:0 }
+}
+@media(max-width:760px) {
+  .wordmark { font-size:15px; gap:6px }
+  .wordmark img { width:30px }
+  .masthead::before,.masthead::after { width:min(24%,calc(var(--banner) * 2)); mask-image:linear-gradient(to right,black 60%,transparent) }
+  .masthead::after { mask-image:linear-gradient(to left,black 60%,transparent) }
+  .command-line,.command-tools,.live-tools,.live-tools>div { gap:3px }
+  .command-line nav button { padding:0 6px; font-size:12px }
+  .online-count,.command-line nav svg { display:none }
+  .live-tools { overflow-x:auto; padding:0 6px; white-space:nowrap }
+  .live-tools button { padding:6px 8px; font-size:12px }
+  .station-page { padding:12px }
+  .station-page > div:first-child { flex-wrap:wrap; gap:8px }
+  .camera-page { overflow:auto }
+  .camera-page > .flex-1 { flex:none; min-height:160px }
+  .camera-page > div { flex-wrap:wrap }
+  .camera-page > div:nth-child(2)>div:first-child { flex-wrap:wrap }
+  .welcome-scene { height:auto; aspect-ratio:3 }
+  .focus-icon { padding:7px }
+  .welcome-actions { flex-wrap:wrap }
+  .welcome { padding:8px }
+  .launch-demo { padding-inline:0 }
+}
+@media(max-width:540px) {
+  .command-line { overflow:auto }
+  .masthead::before,.masthead::after { opacity:.45 }
+  .wordmark { font-size:13px }
+  .wordmark small { letter-spacing:.16em }
+  .footer-name,.command-footer strong { display:none }
+  .command-footer { padding-inline:8px }
+  .command-line nav button { padding:0 5px; font-size:11px }
+  .welcome-actions button { width:100% }
+}
+@media(max-height:600px) {
+  .command-footer { display:none }
+  .command-drawer { top:0 }
+  .layout-panel { top:6px; max-height:calc(var(--screen-height) - 12px) }
+}
+
+/* Scale for a viewing distance of several metres on unscaled large displays.
+   Breakpoints use CSS pixels, so Windows display scaling is respected. */
+@media (min-width:1800px) and (min-height:1000px) { :root { --scale:1.15 } }
+@media (min-width:2300px) and (min-height:1250px) { :root { --scale:1.5 } }
+@media (min-width:3200px) and (min-height:1750px) { :root { --scale:2 } }
+@media (min-width:4800px) and (min-height:2600px) { :root { --scale:3 } }
+.profiles { grid-auto-rows:max-content }
+.profiles .aspect-video { aspect-ratio:auto; height:clamp(94px,calc((var(--screen-height) - var(--header) - 414px)/2),240px) }
+.profiles .cam-card > div:last-child { padding:10px 13px }
+.profiles .cam-card > div:last-child > div:last-child { margin-top:5px }
+.cam-card .aspect-video:has(.camera-art) { background: linear-gradient(#34191caa,#260e13dd),url('/checkpoint.webp') center / cover }
+
+.playback-tools { overflow-x:auto; white-space:nowrap }
+.feed-frame .absolute.top-10 { max-height:calc(100% - 42px); overflow:auto; max-width:94% }
+@container (max-width:360px) {
+  .feed-frame .absolute.bottom-2.left-3 { max-width:calc(100% - 94px); overflow:hidden; white-space:nowrap }
+  .feed-frame .absolute.top-2\.5 { max-width:90% }
+  .feed-frame:hover .absolute.top-2\.5 { max-width:calc(100% - 120px) }
+}
+:fullscreen .command-app main { padding:0 }
+.builder-tools { white-space:nowrap; overflow-x:auto }
+.feed-frame { container-type:size }
+.feed-frame:focus-within .group-hover\:opacity-100 { opacity:1 }
+.feed-frame .absolute.top-2\.5:has(+ .opacity-100) { max-width:calc(100% - 130px) }
+@container (max-height:180px) {
+  .offline-glyph,.offline-glyph + div { display:none }
+  .offline-glyph ~ button { margin-top:4px }
+}
+@container (max-height:128px) {
+  .offline-glyph ~ div:not(.capitalize) { display:none }
+  .offline-glyph ~ button { font-size:10px; padding:2px 6px }
+  .feed-frame .absolute.top-2\.5 { top:4px; left:6px }
+  .feed-frame .absolute.bottom-2 { bottom:3px; font-size:9px }
+}

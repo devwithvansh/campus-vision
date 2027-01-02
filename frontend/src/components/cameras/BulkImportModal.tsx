@@ -67,21 +67,21 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-[3px] flex items-center justify-center p-4">
-      <div className="w-full max-w-[640px] bg-[#0D131C] border border-[#25303D] rounded-[16px] shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#1A2430] flex items-center justify-between">
+      <div className="w-full max-w-[640px] bg-cv-surface border border-cv-border rounded-[16px] shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-cv-border-subtle flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Upload className="w-5 h-5 text-[#1E7CF5]" />
-            <h2 className="text-[18px] font-semibold text-[#F1F5F9]">Bulk Import Cameras</h2>
+            <Upload className="w-5 h-5 text-[#ff9485]" />
+            <h2 className="text-[18px] font-semibold text-cv-text">Bulk Import Cameras</h2>
           </div>
-          <button onClick={() => setBulkImportOpen(false)} className="text-[#94A3B8] hover:text-white">
+          <button onClick={() => setBulkImportOpen(false)} className="text-cv-text-secondary hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
-              IP addresses (one per line, optional CSV format: <span className="font-mono text-[#94A3B8]">192.168.1.101, Main Gate</span>)
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
+              IP addresses (one per line, optional CSV format: <span className="font-mono text-cv-text-secondary">192.168.1.101, Main Gate</span>)
             </label>
             <input className="my-2 block text-xs" type="file" accept=".csv,.xlsx" onChange={async e=>{
               const f=e.target.files?.[0];if(!f)return;
@@ -95,17 +95,17 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
               onChange={(e) => setIpText(e.target.value)}
               rows={6}
               placeholder={"192.168.1.101, Main Gate Entry\n192.168.1.102, Main Gate Exit\n192.168.1.103"}
-              className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3.5 py-2.5 text-[13px] font-mono text-[#F1F5F9] placeholder-[#475569] focus:outline-none focus:border-[#1E7CF5]"
+              className="w-full bg-cv-bg border border-cv-border rounded-lg px-3.5 py-2.5 text-[13px] font-mono text-cv-text placeholder-[#815f5b] focus:outline-none focus:border-cv-accent"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-[12px] text-[#CBD5E1] mb-1">Manufacturer</label>
+              <label className="block text-[12px] text-[#e9dad4] mb-1">Manufacturer</label>
               <select
                 value={manufacturer}
                 onChange={(e) => setManufacturer(e.target.value)}
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text"
               >
                 <option>Hikvision</option>
                 <option>Dahua</option>
@@ -116,11 +116,11 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
               </select>
             </div>
             <div>
-              <label className="block text-[12px] text-[#CBD5E1] mb-1">Camera group</label>
+              <label className="block text-[12px] text-[#e9dad4] mb-1">Camera group</label>
               <select
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text"
               >
                 <option value="">Ungrouped</option>
                 {groups.map((g) => (
@@ -131,44 +131,44 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
               </select>
             </div>
             <div>
-              <label className="block text-[12px] text-[#CBD5E1] mb-1">RTSP port</label>
+              <label className="block text-[12px] text-[#e9dad4] mb-1">RTSP port</label>
               <input
                 type="number"
                 value={rtspPort}
                 onChange={(e) => setRtspPort(Number(e.target.value))}
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] font-mono text-[#F1F5F9]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] font-mono text-cv-text"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[12px] text-[#CBD5E1] mb-1">Common username (optional)</label>
+              <label className="block text-[12px] text-[#e9dad4] mb-1">Common username (optional)</label>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text"
               />
             </div>
             <div>
-              <label className="block text-[12px] text-[#CBD5E1] mb-1">Common password (optional)</label>
+              <label className="block text-[12px] text-[#e9dad4] mb-1">Common password (optional)</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg px-3 py-2 text-[13px] text-[#F1F5F9]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg px-3 py-2 text-[13px] text-cv-text"
               />
             </div>
           </div>
 
           {summary && (
-            <div className="p-3 rounded-lg bg-[#080C12] border border-[#25303D] space-y-1.5 text-[12px]">
-              <div className="flex items-center gap-2 text-[#22C58B]">
+            <div className="p-3 rounded-lg bg-cv-bg border border-cv-border space-y-1.5 text-[12px]">
+              <div className="flex items-center gap-2 text-cv-online">
                 <CheckCircle2 className="w-4 h-4" />
                 Imported: {summary.imported} • Skipped duplicates: {summary.skipped}
               </div>
               {summary.errors.map((e, i) => (
-                <div key={i} className="flex items-center gap-2 text-[#EF5350] font-mono">
+                <div key={i} className="flex items-center gap-2 text-cv-offline font-mono">
                   <AlertCircle className="w-3.5 h-3.5" />
                   {e.ip_address}: {e.error}
                 </div>
@@ -177,19 +177,19 @@ export const BulkImportModal: React.FC<Props> = ({ groups, onImported }) => {
           )}
         </div>
 
-        <div className="px-6 py-4 bg-[#0A0F17] border-t border-[#1A2430] flex items-center justify-between">
-          <span className="text-[12px] text-[#94A3B8]">{lines.length} line(s) detected</span>
+        <div className="px-6 py-4 bg-[#22191b] border-t border-cv-border-subtle flex items-center justify-between">
+          <span className="text-[12px] text-cv-text-secondary">{lines.length} line(s) detected</span>
           <div className="flex items-center gap-3">
             <button
               onClick={() => setBulkImportOpen(false)}
-              className="px-4 py-2 rounded-lg bg-[#111923] border border-[#25303D] text-[13px] text-[#E2E8F0]"
+              className="px-4 py-2 rounded-lg bg-cv-surface2 border border-cv-border text-[13px] text-[#f5e9e2]"
             >
               Close
             </button>
             <button
               onClick={handleImport}
               disabled={submitting || lines.length === 0}
-              className="px-5 py-2 rounded-lg bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white text-[13px] font-medium disabled:opacity-50"
+              className="px-5 py-2 rounded-lg bg-cv-accent hover:bg-cv-accent-hover text-white text-[13px] font-medium disabled:opacity-50"
             >
               {submitting ? 'Importing...' : `Import ${lines.length} Camera(s)`}
             </button>

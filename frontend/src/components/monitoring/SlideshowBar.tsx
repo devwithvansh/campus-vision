@@ -35,10 +35,10 @@ export const SlideshowBar: React.FC<Props> = ({ totalSlides, onPrev, onNext }) =
   const remStr = String(Math.max(0, Math.round(slideshow.remainingSeconds))).padStart(2, '0');
 
   return (
-    <div className="h-[52px] shrink-0 bg-[#0D131C] border-t border-[#1A2430] px-5 flex items-center justify-between gap-4 z-30">
+    <div className="playback-tools h-[52px] shrink-0 bg-cv-surface border-t border-cv-border-subtle px-5 flex items-center justify-between gap-4 z-30">
       {/* Left indicator */}
-      <div className="flex items-center gap-2.5 text-[13px] font-medium text-[#E2E8F0] min-w-[160px]">
-        <BarChart3 className="w-4 h-4 text-[#1E7CF5]" />
+      <div className="flex items-center gap-2.5 text-[13px] font-medium text-[#f5e9e2] min-w-[160px]">
+        <BarChart3 className="w-4 h-4 text-[#ff9485]" />
         <span>{slideshow.paused ? 'Slideshow paused' : 'Slideshow active'}</span>
       </div>
 
@@ -48,14 +48,14 @@ export const SlideshowBar: React.FC<Props> = ({ totalSlides, onPrev, onNext }) =
           <button
             onClick={onPrev}
             title="Previous slide"
-            className="text-[#CBD5E1] hover:text-white p-1 transition-colors"
+            className="text-[#e9dad4] hover:text-white p-1 transition-colors"
           >
             <SkipBack className="w-4 h-4 fill-current" />
           </button>
           <button
             onClick={togglePauseSlideshow}
             title={slideshow.paused ? 'Resume' : 'Pause'}
-            className="w-9 h-9 rounded-full bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white flex items-center justify-center shadow-md transition-colors"
+            className="w-9 h-9 rounded-full bg-cv-accent hover:bg-cv-accent-hover text-white flex items-center justify-center shadow-md transition-colors"
           >
             {slideshow.paused ? (
               <Play className="w-4 h-4 fill-current ml-0.5" />
@@ -66,26 +66,26 @@ export const SlideshowBar: React.FC<Props> = ({ totalSlides, onPrev, onNext }) =
           <button
             onClick={onNext}
             title="Next slide"
-            className="text-[#CBD5E1] hover:text-white p-1 transition-colors"
+            className="text-[#e9dad4] hover:text-white p-1 transition-colors"
           >
             <SkipForward className="w-4 h-4 fill-current" />
           </button>
         </div>
 
-        <div className="h-5 w-px bg-[#25303D]" />
+        <div className="h-5 w-px bg-cv-border" />
 
-        <span className="text-[12px] font-medium text-[#CBD5E1] whitespace-nowrap font-mono">
+        <span className="text-[12px] font-medium text-[#e9dad4] whitespace-nowrap font-mono">
           Slide {slideshow.currentSlide + 1} / {Math.max(1, totalSlides)}
         </span>
 
-        <div className="flex-1 max-w-[240px] h-1.5 bg-[#25303D] rounded-full overflow-hidden">
+        <div className="flex-1 max-w-[240px] h-1.5 bg-cv-border rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#1E7CF5] rounded-full transition-all duration-300"
+            className="h-full bg-cv-accent rounded-full transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <span className="text-[12px] font-mono text-[#CBD5E1] w-8 text-right">{remStr}s</span>
+        <span className="text-[12px] font-mono text-[#e9dad4] w-8 text-right">{remStr}s</span>
       </div>
 
       {/* Right interval + Stop */}
@@ -97,7 +97,7 @@ export const SlideshowBar: React.FC<Props> = ({ totalSlides, onPrev, onNext }) =
               const sec = Number(e.target.value);
               updateSlideshow({ intervalSeconds: sec, remainingSeconds: sec });
             }}
-            className="appearance-none bg-[#111923] border border-[#25303D] rounded-lg pl-3 pr-8 py-1.5 text-[12px] text-[#E2E8F0] focus:outline-none focus:border-[#1E7CF5] cursor-pointer"
+            className="appearance-none bg-cv-surface2 border border-cv-border rounded-lg pl-3 pr-8 py-1.5 text-[12px] text-[#f5e9e2] focus:outline-none focus:border-cv-accent cursor-pointer"
           >
             {INTERVAL_OPTIONS.map((sec) => (
               <option key={sec} value={sec}>
@@ -105,12 +105,12 @@ export const SlideshowBar: React.FC<Props> = ({ totalSlides, onPrev, onNext }) =
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-cv-text-secondary absolute right-2.5 top-1/2 -translate-y-1/2" />
         </div>
 
         <button
           onClick={stopSlideshow}
-          className="inline-flex items-center gap-1.5 bg-[#111923] hover:bg-[#17212D] border border-[#25303D] text-[#E2E8F0] text-[12px] font-medium px-3.5 py-1.5 rounded-lg transition-colors"
+          className="inline-flex items-center gap-1.5 bg-cv-surface2 hover:bg-cv-elevated border border-cv-border text-[#f5e9e2] text-[12px] font-medium px-3.5 py-1.5 rounded-lg transition-colors"
         >
           <Square className="w-3 h-3 fill-current" />
           Stop

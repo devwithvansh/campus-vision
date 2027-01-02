@@ -9,14 +9,14 @@ interface Props {
 }
 
 const SCENE_PALETTES: Record<string, { sky: string; ground: string; road: string; accent: string; label: string }> = {
-  gate_entry: { sky: '#182A3E', ground: '#1E2D24', road: '#232931', accent: '#3B82F6', label: 'MAIN GATE' },
-  gate_exit: { sky: '#172536', ground: '#1E2922', road: '#242A32', accent: '#22C58B', label: 'EXIT BARRIER' },
-  north_gate: { sky: '#1B2D40', ground: '#1F2F25', road: '#262C34', accent: '#60A5FA', label: 'NORTH GATE' },
-  south_gate: { sky: '#1A293A', ground: '#212D23', road: '#252B33', accent: '#F5B942', label: 'SOUTH GATE' },
-  parking_a: { sky: '#192634', ground: '#1E272E', road: '#262E37', accent: '#38BDF8', label: 'PARKING A' },
-  parking_b: { sky: '#172330', ground: '#1B242B', road: '#232B34', accent: '#94A3B8', label: 'PARKING B' },
-  admin_block: { sky: '#1D2D3F', ground: '#262528', road: '#282E36', accent: '#D97757', label: 'ADMIN BLOCK' },
-  service_road: { sky: '#182838', ground: '#1D2C22', road: '#242A31', accent: '#60A5FA', label: 'SERVICE ROAD' },
+  gate_entry: { sky: '#3e2729', ground: '#1E2D24', road: '#272223', accent: '#ff9485', label: 'MAIN GATE' },
+  gate_exit: { sky: '#3e2729', ground: '#1E2922', road: '#272223', accent: '#22C58B', label: 'EXIT BARRIER' },
+  north_gate: { sky: '#3e2729', ground: '#1F2F25', road: '#272223', accent: '#ff9485', label: 'NORTH GATE' },
+  south_gate: { sky: '#3e2729', ground: '#212D23', road: '#272223', accent: '#F5B942', label: 'SOUTH GATE' },
+  parking_a: { sky: '#3e2729', ground: '#1E272E', road: '#272223', accent: '#ffc067', label: 'PARKING A' },
+  parking_b: { sky: '#3e2729', ground: '#1B242B', road: '#272223', accent: '#cbbab5', label: 'PARKING B' },
+  admin_block: { sky: '#3e2729', ground: '#262528', road: '#272223', accent: '#D97757', label: 'ADMIN BLOCK' },
+  service_road: { sky: '#3e2729', ground: '#1D2C22', road: '#272223', accent: '#ff9485', label: 'SERVICE ROAD' },
 };
 
 /**
@@ -33,16 +33,18 @@ export const DemoSceneCanvas: React.FC<Props> = ({ scene = 'gate_entry', seed = 
     if (!ctx) return;
 
     const palette = SCENE_PALETTES[scene] || SCENE_PALETTES.gate_entry;
+    let timer = 0;
     let raf = 0;
     let frame = seed * 37;
 
-    const draw = () => {
-      const w = canvas.width;
-      const h = canvas.height;
-
+    // Paint the night campus once per simulated feed, then reuse it each frame.
+    const backdrop = document.createElement('canvas');
+    const w = backdrop.width = canvas.width;
+    const h = backdrop.height = canvas.height;
+    const paintCampus = (ctx: CanvasRenderingContext2D) => {
       // Background sky gradient
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.45);
-      skyGrad.addColorStop(0, '#0E1722');
+      skyGrad.addColorStop(0, '#241719');
       skyGrad.addColorStop(1, palette.sky);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h * 0.45);
@@ -51,21 +53,27 @@ export const DemoSceneCanvas: React.FC<Props> = ({ scene = 'gate_entry', seed = 
       ctx.fillStyle = palette.ground;
       ctx.fillRect(0, h * 0.36, w, h * 0.64);
 
-      // Subtle architectural blocks
-      ctx.fillStyle = '#141D26';
-      for (let i = 0; i < 6; i++) {
-        const bx = (i * w) / 6 + ((seed * 13 + i * 29) % 24);
-        const bh = h * (0.16 + ((i + seed) % 3) * 0.06);
-        ctx.fillRect(bx, h * 0.38 - bh, w * 0.14, bh);
+      // Distant barracks with alternating lit windows.
+      for (let i = 0; i < 7; i++) {
+        const x = i * w / 7;
+        const roof = h * (0.14 + ((i + seed) % 4) * 0.05);
+        ctx.fillStyle = '#241719';
+        ctx.fillRect(x, roof, w * .14, h * .4 - roof);
+        ctx.fillStyle = '#78504a';
+        ctx.fillRect(x, roof, w * .14, h * .006);
+        for (let j = 0; j < 5; j++) {
+          ctx.fillStyle = (seed + i + j) % 3 ? '#78504a' : '#e9c383';
+          ctx.fillRect(x + (j + .5) * w * .025, roof + h * .03, w * .012, h * .018);
+        }
       }
-
-      // Trees silhouettes
-      ctx.fillStyle = '#16261E';
-      for (let i = 0; i < 10; i++) {
-        const tx = (i * w) / 9;
-        const r = h * (0.09 + ((i + seed) % 3) * 0.025);
+      for (let i = 0; i < 26; i++) {
+        const x = i * w / 25;
+        const y = h * (.17 + ((i + seed) % 5) * .034);
+        ctx.fillStyle = i % 2 ? '#1c211b' : '#1c211b';
         ctx.beginPath();
-        ctx.arc(tx, h * 0.38, r, 0, Math.PI * 2);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - w * .047, h * .41);
+        ctx.lineTo(x + w * .047, h * .41);
         ctx.fill();
       }
 
@@ -99,11 +107,47 @@ export const DemoSceneCanvas: React.FC<Props> = ({ scene = 'gate_entry', seed = 
       ctx.lineTo(w * 0.92, h);
       ctx.stroke();
 
-      // Boom barrier for gate scenes
+      // Floodlights and guard booth
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const x = w * (.5 + side * (.16 + i * .125));
+          const y = h * (.31 - i * .06);
+          ctx.fillStyle = '#78504a';
+          ctx.fillRect(x, y, w * .004, h * (.13 + i * .27));
+          ctx.shadowBlur = w * .03;
+          ctx.shadowColor = '#ffe2ad';
+          ctx.fillStyle = '#ffe2ad';
+          ctx.fillRect(x - w * .014, y, w * .032, h * .012);
+          ctx.shadowBlur = 0;
+        }
+      }
+      if (scene.includes('gate')) {
+        ctx.fillStyle = '#485548';
+        ctx.fillRect(w * .07, h * .3, w * .16, h * .27);
+        ctx.fillStyle = '#1b302c';
+        ctx.fillRect(w * .055, h * .28, w * .19, h * .036);
+        ctx.fillStyle = '#eabf81';
+        ctx.fillRect(w * .09, h * .34, w * .052, h * .09);
+        ctx.fillRect(w * .155, h * .34, w * .052, h * .09);
+      }
+    };
+    const background = backdrop.getContext('2d');
+    if (!background) return;
+    paintCampus(background);
+    const draw = () => {
+      ctx.drawImage(backdrop, 0, 0);
+      const t = (frame * .004) % 1;
       if (scene.includes('gate')) {
         ctx.fillStyle = '#D97706';
         ctx.fillRect(w * 0.72, h * 0.54, w * 0.035, h * 0.17);
-        ctx.strokeStyle = '#E2E8F0';
+        const raised = Math.min(1, Math.max(0, Math.min((t - .04) * 8, (.56 - t) * 8)));
+        ctx.fillStyle = raised > .9 ? '#34ffae' : '#ff615e';
+        ctx.fillRect(w * .725, h * .59, w * .025, h * .04);
+        ctx.save();
+        ctx.translate(w * .73, h * .56);
+        ctx.rotate(raised * .47);
+        ctx.translate(-w * .73, -h * .56);
+        ctx.strokeStyle = '#f5e9e2';
         ctx.lineWidth = compact ? 2 : 4;
         ctx.beginPath();
         ctx.moveTo(w * 0.73, h * 0.56);
@@ -116,20 +160,25 @@ export const DemoSceneCanvas: React.FC<Props> = ({ scene = 'gate_entry', seed = 
         ctx.lineTo(w * 0.25, h * 0.56);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
       }
 
-      // Moving simulated vehicle rectangle (very subtle, slow)
+      // Passing demo vehicle
       if (!compact) {
-        const t = ((frame * 0.004) % 1);
+
         const vy = h * (0.43 + t * 0.46);
         const scale = 0.28 + t * 0.72;
         const vw = w * 0.19 * scale;
         const vh = h * 0.12 * scale;
         const vx = w * 0.5 - vw / 2;
 
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(vx, vy, vw, vh);
-        ctx.fillStyle = '#64748B';
+        ctx.fillStyle = '#241719';
+        ctx.fillRect(vx, vy + vh * .6, vw, vh * .55);
+        ctx.fillStyle = seed % 2 ? '#b0c3d7' : '#626e58';
+        ctx.beginPath();
+        ctx.roundRect(vx, vy, vw, vh, vh * .22);
+        ctx.fill();
+        ctx.fillStyle = '#162c41';
         ctx.fillRect(vx + vw * 0.12, vy + vh * 0.14, vw * 0.76, vh * 0.4);
         // Headlights
         ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
@@ -148,20 +197,21 @@ export const DemoSceneCanvas: React.FC<Props> = ({ scene = 'gate_entry', seed = 
         // Subtle DEMO badge bottom-left
         ctx.fillStyle = 'rgba(8, 12, 18, 0.72)';
         ctx.fillRect(8, h - 22, 82, 16);
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#cbbab5';
         ctx.font = '600 9px "JetBrains Mono", monospace';
         ctx.fillText('DEMO STREAM', 14, h - 11);
       }
 
       frame += 1;
       if (!compact) {
-        raf = window.setTimeout(() => requestAnimationFrame(draw), 80);
+        timer = window.setTimeout(() => { raf = requestAnimationFrame(draw); }, 80);
       }
     };
 
     draw();
     return () => {
-      if (raf) window.clearTimeout(raf);
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
     };
   }, [scene, seed, compact]);
 

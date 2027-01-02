@@ -44,14 +44,14 @@ export const LoginOverlay: React.FC<Props> = ({ setupNeeded, onAuthenticated }) 
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#080C12] flex items-center justify-center p-4">
-      <div className="w-full max-w-[400px] bg-[#0D131C] border border-[#25303D] rounded-[16px] shadow-2xl p-7">
+    <div className="login-scene fixed inset-0 z-[100] bg-cv-bg flex items-center justify-center p-4">
+      <div className="w-full max-w-[400px] bg-cv-surface border border-cv-border rounded-[16px] shadow-2xl p-7">
         <div className="flex flex-col items-center text-center mb-6">
           <BrandLogo size={38} />
-          <h1 className="text-[20px] font-bold tracking-[0.04em] text-[#F1F5F9] mt-3">
-            CAMPUS VISION
+          <h1 className="text-[20px] font-bold tracking-[0.04em] text-cv-text mt-3">
+            CHAKRA SRE CAMPUS VIEW
           </h1>
-          <p className="text-[12px] text-[#94A3B8] mt-1">
+          <p className="text-[12px] text-cv-text-secondary mt-1">
             {setupNeeded
               ? 'First-time setup — create the Super Admin account.'
               : 'Sign in to access centralized live camera monitoring.'}
@@ -59,54 +59,54 @@ export const LoginOverlay: React.FC<Props> = ({ setupNeeded, onAuthenticated }) 
         </div>
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-[#EF5350]/10 border border-[#EF5350]/30 text-[12px] text-[#FCA5A5]">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#EF5350]" />
+          <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-[#ff736b]/10 border border-[#ff736b]/30 text-[12px] text-[#FCA5A5]">
+            <AlertCircle className="w-4 h-4 shrink-0 text-cv-offline" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">Username</label>
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">Username</label>
             <div className="relative">
-              <User className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-cv-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 autoFocus
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="admin"
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">Password</label>
+            <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-cv-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                className="w-full bg-cv-bg border border-cv-border rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
               />
             </div>
           </div>
 
           {setupNeeded && (
             <div>
-              <label className="block text-[12px] font-medium text-[#CBD5E1] mb-1.5">
+              <label className="block text-[12px] font-medium text-[#e9dad4] mb-1.5">
                 Confirm Password
               </label>
               <div className="relative">
-                <ShieldCheck className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <ShieldCheck className="w-4 h-4 text-cv-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full bg-[#080C12] border border-[#25303D] rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-[#F1F5F9] focus:outline-none focus:border-[#1E7CF5]"
+                  className="w-full bg-cv-bg border border-cv-border rounded-lg pl-9 pr-3 py-2.5 text-[13px] text-cv-text focus:outline-none focus:border-cv-accent"
                 />
               </div>
             </div>
@@ -115,7 +115,7 @@ export const LoginOverlay: React.FC<Props> = ({ setupNeeded, onAuthenticated }) 
           <button
             type="submit"
             disabled={busy}
-            className="w-full bg-[#1E7CF5] hover:bg-[#3B8FF8] text-white text-[13px] font-medium py-2.5 rounded-lg transition-colors disabled:opacity-60"
+            className="w-full bg-cv-accent hover:bg-cv-accent-hover text-white text-[13px] font-medium py-2.5 rounded-lg transition-colors disabled:opacity-60"
           >
             {busy ? 'Please wait...' : setupNeeded ? 'Create Super Admin Account' : 'Sign In'}
           </button>

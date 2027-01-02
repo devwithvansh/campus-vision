@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAppStore } from '../stores/useAppStore';
 
 interface Options {
+  toggleFullscreen: () => void;
   onNextSlide?: () => void;
   onPrevSlide?: () => void;
 }
@@ -32,7 +33,7 @@ export function useKeyboardShortcuts(opts?: Options) {
         else if (st.slideshowSettingsOpen) st.setSlideshowSettingsOpen(false);
         else if (st.settingsOpen) st.setSettingsOpen(false);
         else if (st.shortcutsOpen) st.setShortcutsOpen(false);
-        else if (st.fullscreenMode) st.setFullscreenMode(false);
+        else if (st.fullscreenMode) opts?.toggleFullscreen();
         return;
       }
 
@@ -40,13 +41,7 @@ export function useKeyboardShortcuts(opts?: Options) {
 
       const lower = key.toLowerCase();
       if (lower === 'f') {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-          st.setFullscreenMode(true);
-        } else {
-          document.exitFullscreen?.().catch(() => {});
-          st.setFullscreenMode(false);
-        }
+        if (!e.repeat) opts?.toggleFullscreen();
       } else if (key === ' ') {
         if (st.slideshow.enabled) {
           e.preventDefault();
