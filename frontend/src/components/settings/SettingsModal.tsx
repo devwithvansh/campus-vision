@@ -9,10 +9,12 @@ import {
   Server,
   Plus,
   Trash2,
+  Network,
 } from 'lucide-react';
 import type { CameraGroup } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { api } from '../../services/api';
+import { NetworkServerPanel } from './NetworkServerPanel';
 
 interface Props {
   groups: CameraGroup[];
@@ -41,7 +43,7 @@ export const SettingsModal: React.FC<Props> = ({ groups, onGroupsChanged }) => {
     addToast,
   } = useAppStore();
 
-  const [section, setSection] = useState<'general' | 'appearance' | 'streaming' | 'groups' | 'system'>('general');
+  const [section, setSection] = useState<'general' | 'appearance' | 'streaming' | 'groups' | 'network' | 'system'>('general');
   const [sysStatus, setSysStatus] = useState<Record<string, any> | null>(null);
   const [newGroupName, setNewGroupName] = useState('');
 
@@ -84,6 +86,7 @@ export const SettingsModal: React.FC<Props> = ({ groups, onGroupsChanged }) => {
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'streaming', label: 'Streaming', icon: Radio },
     { id: 'groups', label: 'Camera Groups', icon: FolderKanban },
+    { id: 'network', label: 'Network & Server', icon: Network },
     { id: 'system', label: 'System & Gateway', icon: Server },
   ] as const;
 
@@ -122,7 +125,11 @@ export const SettingsModal: React.FC<Props> = ({ groups, onGroupsChanged }) => {
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="px-6 py-4 border-b border-[#1A2430] flex items-center justify-between">
             <h3 className="text-[16px] font-semibold text-[#F1F5F9] capitalize">
-              {section === 'system' ? 'System & Streaming Gateway' : section}
+              {section === 'system'
+                ? 'System & Streaming Gateway'
+                : section === 'network'
+                ? 'Network & Server'
+                : section}
             </h3>
             <button onClick={() => setSettingsOpen(false)} className="text-[#94A3B8] hover:text-white">
               <X className="w-5 h-5" />
@@ -298,6 +305,8 @@ export const SettingsModal: React.FC<Props> = ({ groups, onGroupsChanged }) => {
                 </div>
               </div>
             )}
+
+            {section === 'network' && <NetworkServerPanel />}
 
             {section === 'system' && (
               <div className="space-y-3 text-[13px]">

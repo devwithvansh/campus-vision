@@ -10,6 +10,7 @@ const BASE = '';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       ...(options?.headers || {}),
@@ -107,4 +108,31 @@ export const api = {
     request<Record<string, any>>('/api/slideshows', { method: 'POST', body: JSON.stringify(payload) }),
   deleteSlideshow: (id: number) =>
     request<{ deleted: boolean }>(`/api/slideshows/${id}`, { method: 'DELETE' }),
+
+  // Auth & LAN Network
+  authStatus: () =>
+    request<{
+      require_login: boolean;
+      setup_needed: boolean;
+      authenticated: boolean;
+      user: { username: string; role: string } | null;
+      mode: string;
+    }>('/api/auth/status'),
+  authSetup: (username: string, password: string) =>
+    request<{ username: string; role: string; token: string }>('/api/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, role: 'super_admin' }),
+    }),
+  authLogin: (username: string, password: string) =>
+    request<{ username: string; role: string; token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+  authLogout: () => request<{ logged_out: boolean }>('/api/auth/logout', { method: 'POST' }),
+  getNetworkConfig: () => request<Record<string, any>>('/api/network/config'),
+  listNetworkAdapters: () => request<{ adapters: Array<Record<string, any>> }>('/api/network/adapters'),
+  updateNetworkConfig: (payload: Record<string, any>) =>
+    request<Record<string, any>>('/api/network/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  testNetworkConfig: () => request<Record<string, any>>('/api/network/test', { method: 'POST' }),
+  restartServer: () => request<Record<string, any>>('/api/network/restart', { method: 'POST' }),
 };

@@ -32,6 +32,7 @@ import { SettingsModal } from './components/settings/SettingsModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { KeyboardShortcutsModal } from './components/common/KeyboardShortcutsModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { LoginOverlay } from './components/auth/LoginOverlay';
 import type { Camera } from './types';
 
 export function App() {
@@ -76,6 +77,28 @@ export function App() {
 
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [customOrder, setCustomOrder] = useState<number[]>([]);
+  const [authGate, setAuthGate] = useState<{ checked: boolean; required: boolean; setupNeeded: boolean; user: { username: string; role: string } | null }>({
+    checked: false,
+    required: false,
+    setupNeeded: false,
+    user: null,
+  });
+
+  useEffect(() => {
+    api
+      .authStatus()
+      .then((s) =>
+        setAuthGate({
+          checked: true,
+          required: s.require_login,
+          setupNeeded: s.setup_needed,
+          user: s.user,
+        })
+      )
+      .catch(() =>
+        setAuthGate({ checked: true, required: false, setupNeeded: false, user: null })
+      );
+  }, []);
 
   // Queries
   const realCamerasQ = useQuery({
@@ -269,6 +292,14 @@ export function App() {
 
   return (
     <ErrorBoundary>
+      {authGate.checked && authGate.required && !authGate.user ? (
+        <LoginOverlay
+          setupNeeded={authGate.setupNeeded}
+          onAuthenticated={(user) =>
+            setAuthGate((g) => ({ ...g, setupNeeded: false, user }))
+          }
+        />
+      ) : null}
       <div className="w-screen h-screen flex flex-col overflow-hidden bg-[#080C12] text-[#F1F5F9]">
         {/* Top Navigation Bar */}
         {!fullscreenMode && !controlsHidden && (

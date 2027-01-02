@@ -36,9 +36,9 @@ class Settings:
     """Application runtime settings with offline-safe local defaults."""
 
     APP_NAME: str = "Campus Vision"
-    APP_VERSION: str = "1.1.0"
+    APP_VERSION: str = "1.2.0"
 
-    # Network & Ports
+    # Network & Ports (overridden by server-config.ini at runtime)
     HOST: str = os.environ.get("CV_HOST", "127.0.0.1")
     PORT: int = int(os.environ.get("CV_PORT", "8080"))
     MEDIAMTX_RTSP_PORT: int = int(os.environ.get("CV_MEDIAMTX_RTSP_PORT", "8554"))
@@ -62,6 +62,7 @@ class Settings:
     STREAMING_DIR: Path = APP_ROOT / "streaming"
     MEDIAMTX_DIR: Path = STREAMING_DIR / "mediamtx"
     FFMPEG_DIR: Path = STREAMING_DIR / "ffmpeg"
+    CERTS_DIR: Path = APP_ROOT / "certificates"
 
     # Frontend static files location (packaged or built)
     FRONTEND_DIST_DIR: Path = (
@@ -81,14 +82,13 @@ class Settings:
     AUTH_SECRET_FILE: Path = SECURITY_DIR / "auth.secret"
 
     # Allowed camera network CIDRs (empty = allow any valid non-multicast LAN/explicit IP)
-    # Operators may restrict via CV_ALLOWED_CIDRS="192.168.0.0/16,10.0.0.0/8"
     ALLOWED_CIDRS: List[str] = [
         c.strip()
         for c in os.environ.get("CV_ALLOWED_CIDRS", "").split(",")
         if c.strip()
     ]
 
-    # Auth settings (optional lightweight operator auth; kiosk/local loopback allowed by default)
+    # Auth settings
     REQUIRE_AUTH: bool = os.environ.get("CV_REQUIRE_AUTH", "false").lower() == "true"
 
     # Demo mode (separate from production DB records)
@@ -108,6 +108,7 @@ class Settings:
             self.SAVED_VIEWS_DIR,
             self.LOGS_DIR,
             self.TEMP_DIR,
+            self.CERTS_DIR,
         ):
             d.mkdir(parents=True, exist_ok=True)
 

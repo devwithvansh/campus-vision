@@ -2,6 +2,7 @@
 
 Serves:
 - REST APIs (/api/...)
+- Same-origin reverse proxy for HLS & WebRTC WHEP (/media/...)
 - WebSockets (/ws/camera-status, /ws/system-status)
 - Built production frontend SPA (offline-safe, zero CDN dependencies)
 """
@@ -18,15 +19,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import cameras, groups, slideshows, system, views
+from app.api import auth_routes, cameras, groups, network, slideshows, stream_proxy, system, views
+from app.core.auth import auth_is_required, extract_session_user, extract_ws_user, has_role
 from app.core.config import settings
+from app.core.network_config import is_client_ip_allowed, is_host_allowed, load_server_config, resolve_server_binding
 from app.database.session import init_database
 from app.services.health_service.monitor import health_monitor
 from app.websocket.manager import ws_manager
 
 settings.ensure_directories()
 
-# Rotating local file log (prevents unbounded disk usage during 24/7 operation)
 log_file = settings.LOGS_DIR / "campus_vision.log"
 logging.basicConfig(
     level=logging.INFO,
@@ -41,7 +43,16 @@ logger = logging.getLogger("campus_vision")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logger.info("Starting %s v%s (root=%s)", settings.APP_NAME, settings.APP_VERSION, settings.ROOT_DIR)
+    cfg = load_server_config()
+    resolved = resolve_server_binding(cfg)
+    logger.info(
+        "Starting %s v%s (mode=%s, url=%s, root=%s)",
+        settings.APP_NAME,
+        settings.APP_VERSION,
+        resolved["mode"],
+        resolved["client_url"],
+        settings.ROOT_DIR,
+    )
     init_database()
     health_monitor.start()
     yield
@@ -64,17 +75,53 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register API routers
-# The local distribution never grants network clients implicit operator rights.
+_PUBLIC_API_PATHS = {
+    "/api/health",
+    "/api/auth/status",
+    "/api/auth/login",
+    "/api/auth/setup",
+    "/api/auth/logout",
+}
+
+
 @app.middleware("http")
-async def local_operator(request, call_next):
-    if request.client and request.client.host not in ("127.0.0.1","::1","testclient"):
-        return JSONResponse({"detail":"Local operator only"},status_code=403)
-    origin=request.headers.get("origin")
-    if request.url.hostname not in ("localhost","127.0.0.1","::1","testserver") or (origin and origin!=str(request.base_url).rstrip("/")):
-        return JSONResponse({"detail":"Invalid origin"},status_code=403)
+async def lan_security_middleware(request, call_next):
+    cfg = load_server_config()
+    client_host = request.client.host if request.client else ""
+    if client_host and not is_client_ip_allowed(client_host, cfg):
+        return JSONResponse({"detail": "Client IP outside authorized subnet"}, status_code=403)
+
+    resolved = resolve_server_binding(cfg)
+    if not is_host_allowed(request.url.hostname or "", cfg, advertised_ip=resolved.get("advertised_ip", "")):
+        return JSONResponse({"detail": "Invalid host header"}, status_code=403)
+
+    origin = request.headers.get("origin")
+    if origin:
+        expected = str(request.base_url).rstrip("/")
+        if origin != expected:
+            return JSONResponse({"detail": "Invalid origin"}, status_code=403)
+
+    path = request.url.path
+    if path.startswith("/api/") and path not in _PUBLIC_API_PATHS:
+        if auth_is_required():
+            user = extract_session_user(request)
+            if not user:
+                return JSONResponse({"detail": "Authentication required"}, status_code=401)
+            method = request.method.upper()
+            if method in ("POST", "PUT", "PATCH", "DELETE"):
+                if path.startswith("/api/cameras") or path.startswith("/api/groups") or path.startswith("/api/settings") or path.startswith("/api/network"):
+                    if not has_role(user, "super_admin"):
+                        return JSONResponse({"detail": "Super Admin permission required"}, status_code=403)
+                elif path.startswith("/api/views") or path.startswith("/api/slideshows"):
+                    if not has_role(user, "super_admin", "operator"):
+                        return JSONResponse({"detail": "Operator permission required"}, status_code=403)
+
     return await call_next(request)
 
+
+app.include_router(auth_routes.router)
+app.include_router(network.router)
+app.include_router(stream_proxy.router)
 app.include_router(cameras.router)
 app.include_router(groups.router)
 app.include_router(views.router)
@@ -82,14 +129,26 @@ app.include_router(slideshows.router)
 app.include_router(system.router)
 
 
+def _ws_origin_allowed(websocket: WebSocket) -> bool:
+    origin = websocket.headers.get("origin")
+    if not origin:
+        return True
+    host = websocket.headers.get("host", "")
+    return origin in (f"http://{host}", f"https://{host}")
+
+
 @app.websocket("/ws/camera-status")
 async def ws_camera_status(websocket: WebSocket):
-    if websocket.client.host not in ("127.0.0.1","::1","testclient") or websocket.headers.get("origin","http://"+websocket.headers["host"])!="http://"+websocket.headers["host"]:
+    cfg = load_server_config()
+    client_host = websocket.client.host if websocket.client else ""
+    if not is_client_ip_allowed(client_host, cfg) or not _ws_origin_allowed(websocket):
+        await websocket.close(code=1008)
+        return
+    if auth_is_required() and not extract_ws_user(websocket):
         await websocket.close(code=1008)
         return
     await ws_manager.connect("camera-status", websocket)
     try:
-        # Send current snapshot immediately on connect
         await websocket.send_json({"type": "snapshot", "statuses": health_monitor.get_all_statuses()})
         while True:
             await asyncio.sleep(30)
@@ -102,7 +161,12 @@ async def ws_camera_status(websocket: WebSocket):
 
 @app.websocket("/ws/system-status")
 async def ws_system_status(websocket: WebSocket):
-    if websocket.client.host not in ("127.0.0.1","::1","testclient") or websocket.headers.get("origin","http://"+websocket.headers["host"])!="http://"+websocket.headers["host"]:
+    cfg = load_server_config()
+    client_host = websocket.client.host if websocket.client else ""
+    if not is_client_ip_allowed(client_host, cfg) or not _ws_origin_allowed(websocket):
+        await websocket.close(code=1008)
+        return
+    if auth_is_required() and not extract_ws_user(websocket):
         await websocket.close(code=1008)
         return
     await ws_manager.connect("system-status", websocket)
@@ -125,7 +189,7 @@ if dist_dir.exists() and (dist_dir / "index.html").exists():
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
-        if full_path.startswith("api/") or full_path.startswith("ws/"):
+        if full_path.startswith("api/") or full_path.startswith("ws/") or full_path.startswith("media/"):
             return JSONResponse({"detail": "Not found"}, status_code=404)
         candidate = (dist_dir / full_path).resolve()
         if str(candidate).startswith(str(dist_dir.resolve())) and candidate.is_file():
@@ -139,7 +203,6 @@ else:
             "version": settings.APP_VERSION,
             "status": "running",
             "docs": "/docs",
-            "note": "Frontend build not found yet. Run npm run build inside frontend/.",
         }
 
 

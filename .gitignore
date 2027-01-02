@@ -39,3 +39,7 @@ Thumbs.db
 .venv/
 .build-cache/
 offline-packages/
+
+# Local generated TLS certificates (NEVER commit private keys)
+certificates/*.key
+certificates/*.crt

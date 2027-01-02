@@ -1,0 +1,15 @@
+CAMPUS VISION — OFFLINE LAN NETWORK SETUP
+===========================================
+
+1. Extract CampusVision anywhere writable on the central Windows server PC.
+2. Double-click Configure-Network.bat (or edit server-config.ini in Notepad).
+3. Choose [6] Enable LAN Hosting (this enables REQUIRE_LOGIN=YES automatically).
+4. Choose [1] Automatic IP Detection or [2] Set Server IP Manually.
+5. Choose [5] Configure Allowed LAN Subnets (e.g., 192.168.1.0/24).
+6. Choose [10] Configure Windows Firewall (Run as Administrator if prompted).
+7. Choose [13] Save Changes and Restart Application.
+
+FUTURE IP CHANGES:
+- Edit server-config.ini in Notepad or run Configure-Network.bat.
+- Double-click Restart-CampusVision.bat.
+- Your SQLite database, cameras, credentials, and saved layouts are preserved.

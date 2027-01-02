@@ -50,7 +50,7 @@ async def preview(source, transport, timeout):
         success=await decode(gateway.find_ffmpeg(),name,timeout+5)
         if success:
             target=await browser_path(name)
-            return f'http://127.0.0.1:{settings.MEDIAMTX_HLS_PORT}/{target}/index.m3u8'
+            return f'/media/hls/{target}/index.m3u8'
     finally:
         t=asyncio.create_task(expire(120 if success else 0))
         tasks.add(t)

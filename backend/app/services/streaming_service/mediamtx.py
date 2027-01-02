@@ -87,13 +87,13 @@ class MediaMTXService:
         return f"cam_{camera_id}_{prof}"
 
     def build_client_stream_urls(self, camera_id: int, profile: str = "main", host: str = "127.0.0.1") -> Dict[str, Any]:
-        """Return safe browser playback URLs (never containing camera credentials)."""
+        """Return safe same-origin browser playback URLs (never exposing localhost or camera credentials)."""
         path_name = self.get_stream_path_name(camera_id, profile)
         return {
             "path": path_name,
-            "webrtc_url": f"http://{host}:{settings.MEDIAMTX_WEBRTC_PORT}/{path_name}/whep",
-            "hls_url": f"http://{host}:{settings.MEDIAMTX_HLS_PORT}/{path_name}/index.m3u8",
-            "rtsp_gateway_url": f"rtsp://{host}:{settings.MEDIAMTX_RTSP_PORT}/{path_name}",
+            "webrtc_url": f"/media/webrtc/{path_name}/whep",
+            "hls_url": f"/media/hls/{path_name}/index.m3u8",
+            "rtsp_gateway_url": f"rtsp://127.0.0.1:{settings.MEDIAMTX_RTSP_PORT}/{path_name}",
             "profile": "sub" if profile == "sub" else "main",
         }
 
