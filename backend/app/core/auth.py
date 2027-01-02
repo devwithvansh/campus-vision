@@ -74,7 +74,7 @@ def extract_ws_user(websocket: WebSocket) -> Optional[Dict[str, Any]]:
 
 def auth_is_required() -> bool:
     cfg = load_server_config()
-    return cfg.require_login or (cfg.is_lan_enabled and cfg.require_login)
+    return bool(cfg.require_login or cfg.is_lan_enabled)
 
 
 def has_role(user: Optional[Dict[str, Any]], *allowed: str) -> bool:

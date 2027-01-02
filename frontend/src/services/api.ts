@@ -8,11 +8,28 @@ import type {
 
 const BASE = '';
 
+export function getWorkstationId(): string {
+  try {
+    let id = localStorage.getItem('cv_workstation_id');
+    if (!id) {
+      id =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `ws-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem('cv_workstation_id', id);
+    }
+    return id;
+  } catch {
+    return 'default';
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
+      'X-Workstation-Id': getWorkstationId(),
       ...(options?.headers || {}),
     },
     ...options,
@@ -134,5 +151,19 @@ export const api = {
   updateNetworkConfig: (payload: Record<string, any>) =>
     request<Record<string, any>>('/api/network/config', { method: 'PUT', body: JSON.stringify(payload) }),
   testNetworkConfig: () => request<Record<string, any>>('/api/network/test', { method: 'POST' }),
+  refreshNetworkConfig: () => request<Record<string, any>>('/api/network/refresh', { method: 'POST' }),
+  rollbackNetworkConfig: () => request<Record<string, any>>('/api/network/rollback', { method: 'POST' }),
+  downloadDiagnostics: () => request<Record<string, any>>('/api/network/diagnostics'),
   restartServer: () => request<Record<string, any>>('/api/network/restart', { method: 'POST' }),
+
+  // Independent thin-client / workstation preferences (all authenticated roles)
+  getPreferences: () =>
+    request<{ user_key: string; workstation_id: string; preferences: Record<string, any> }>(
+      '/api/preferences'
+    ),
+  savePreferences: (preferences: Record<string, any>) =>
+    request<{ user_key: string; workstation_id: string; preferences: Record<string, any> }>(
+      '/api/preferences',
+      { method: 'PUT', body: JSON.stringify({ preferences }) }
+    ),
 };

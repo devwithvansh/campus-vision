@@ -154,7 +154,22 @@ class Operator(Base):
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(80), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
-    permission_level = Column(String(32), default="operator", nullable=False)  # admin, operator, kiosk
+    permission_level = Column(String(32), default="operator", nullable=False)  # super_admin, operator, view_only
     enabled = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class ClientPreference(Base):
+    """Per-user, per-workstation independent monitoring layout & display preferences."""
+    __tablename__ = "client_preferences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_key = Column(String(100), nullable=False, index=True)
+    workstation_id = Column(String(100), nullable=False, index=True)
+    preferences_json = Column(Text, default="{}", nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("ix_client_pref_user_ws", "user_key", "workstation_id", unique=True),
+    )

@@ -1,0 +1,16 @@
+CAMPUS VISION — HOW TO CHANGE THE SERVER IP IN FUTURE
+======================================================
+
+Option A — Interactive Menu (Recommended):
+1. Double-click Configure-Network.bat.
+2. Select [1] Automatic IP Detection or [2] Set Server IP Manually.
+3. Update [5] Allowed LAN Subnets if the subnet changed.
+4. Select [13] Save Changes and Restart Application.
+
+Option B — Notepad:
+1. Open server-config.ini in Notepad.
+2. Update SERVER_IP and ALLOWED_SUBNETS.
+3. Save and double-click Restart-CampusVision.bat.
+
+Your database, cameras, credentials, saved views, and thin-client preferences are preserved.
+No recompilation, reinstallation, or internet connection is required.

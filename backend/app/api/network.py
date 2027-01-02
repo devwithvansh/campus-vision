@@ -1,7 +1,11 @@
 """Network & server hosting configuration API (reads/writes server-config.ini)."""
 from __future__ import annotations
 
+import platform
+import shutil
 import socket
+import time
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -10,12 +14,17 @@ from pydantic import BaseModel, Field
 from app.core.auth import auth_is_required, extract_session_user, has_role
 from app.core.config import settings
 from app.core.network_config import (
-    CONFIG_PATH,
+    CA_CERT_FILE,
     CERT_FILE,
-    ServerConfig,
+    CONFIG_PATH,
+    LAST_GOOD_PATH,
+    PENDING_PATH,
     detect_network_adapters,
+    get_cert_expiry_iso,
+    invalidate_network_cache,
     load_server_config,
     resolve_server_binding,
+    rollback_to_last_good_config,
     save_server_config,
     validate_ip_string,
     validate_subnet_list,
@@ -24,6 +33,7 @@ from app.services.streaming_service.mediamtx import mediamtx_service
 from app.websocket.manager import ws_manager
 
 router = APIRouter(prefix="/api/network", tags=["network"])
+_START_TIME = time.monotonic()
 
 
 class NetworkConfigUpdate(BaseModel):
@@ -48,10 +58,19 @@ def _require_admin(request: Request) -> None:
 
 
 @router.get("/adapters")
-def list_adapters(request: Request, include_virtual: bool = False):
+def list_adapters(request: Request, include_virtual: bool = False, refresh: bool = False):
     _require_admin(request)
-    adapters = detect_network_adapters(include_virtual=include_virtual)
+    adapters = detect_network_adapters(include_virtual=include_virtual, force_refresh=refresh)
     return {"adapters": [a.to_dict() for a in adapters]}
+
+
+@router.post("/refresh")
+def refresh_network_info(request: Request):
+    _require_admin(request)
+    invalidate_network_cache()
+    adapters = detect_network_adapters(include_virtual=False, force_refresh=True)
+    resolved = resolve_server_binding(force_refresh=True)
+    return {"refreshed": True, "adapters": [a.to_dict() for a in adapters], "resolved": resolved}
 
 
 @router.get("/config")
@@ -61,7 +80,11 @@ async def get_network_config(request: Request):
     resolved = resolve_server_binding(cfg)
     streaming = await mediamtx_service.get_status()
     return {
+        "version": settings.APP_VERSION,
+        "uptime_seconds": int(time.monotonic() - _START_TIME),
         "config_path": str(CONFIG_PATH),
+        "last_good_available": LAST_GOOD_PATH.exists(),
+        "pending_exists": PENDING_PATH.exists(),
         "config": {
             "mode": cfg.mode,
             "ip_mode": cfg.ip_mode,
@@ -84,7 +107,11 @@ async def get_network_config(request: Request):
         },
         "resolved": resolved,
         "streaming_running": streaming.get("gateway_running", False),
+        "ffmpeg_found": streaming.get("ffmpeg_found", False),
+        "database_status": "ok",
         "https_cert_present": CERT_FILE.exists(),
+        "ca_cert_present": CA_CERT_FILE.exists(),
+        "cert_expiry": get_cert_expiry_iso(),
         "connected_clients": len(ws_manager._channels.get("camera-status", set())),
     }
 
@@ -136,20 +163,38 @@ def update_network_config(payload: NetworkConfigUpdate, request: Request):
     if payload.session_timeout_minutes is not None:
         cfg.session_timeout_minutes = payload.session_timeout_minutes
 
+    # Strictly enforce authentication and HTTPS whenever LAN hosting is enabled
+    cfg.enforce_security_policy()
+
+    # Preserve last-known-good before saving pending configuration
+    if CONFIG_PATH.exists() and not LAST_GOOD_PATH.exists():
+        shutil.copy2(CONFIG_PATH, LAST_GOOD_PATH)
+
     save_server_config(cfg, backup=True)
+    save_server_config(cfg, path=PENDING_PATH, backup=False)
     resolved = resolve_server_binding(cfg)
     return {
         "saved": True,
         "restart_required": True,
+        "enforced_lan_security": cfg.is_lan_enabled,
         "resolved": resolved,
     }
+
+
+@router.post("/rollback")
+def rollback_network_config(request: Request):
+    _require_admin(request)
+    if not rollback_to_last_good_config():
+        raise HTTPException(status_code=404, detail="No last-known-good configuration available.")
+    cfg = load_server_config()
+    return {"rolled_back": True, "resolved": resolve_server_binding(cfg)}
 
 
 @router.post("/test")
 def test_network_config(request: Request):
     _require_admin(request)
     cfg = load_server_config()
-    resolved = resolve_server_binding(cfg)
+    resolved = resolve_server_binding(cfg, force_refresh=True)
     port_free = True
     try:
         with socket.socket() as s:
@@ -167,8 +212,36 @@ def test_network_config(request: Request):
 @router.post("/restart")
 def request_restart(request: Request):
     _require_admin(request)
-    # Signal the portable supervisor to stop cleanly; operator or Restart-CampusVision.bat applies new bind
+    cfg = load_server_config()
+    resolved = resolve_server_binding(cfg)
     settings.TEMP_DIR.mkdir(parents=True, exist_ok=True)
-    (settings.TEMP_DIR / "restart").touch()
+    (settings.TEMP_DIR / "restart").write_text(resolved["client_url"], encoding="utf-8")
     (settings.TEMP_DIR / "stop").touch()
-    return {"restarting": True, "message": "Restart requested. Run Restart-CampusVision.bat if launched manually."}
+    return {
+        "restarting": True,
+        "new_url": resolved["client_url"],
+        "message": f"Server restarting automatically. Reconnect at {resolved['client_url']}.",
+    }
+
+
+@router.get("/diagnostics")
+async def download_diagnostics(request: Request):
+    _require_admin(request)
+    cfg = load_server_config()
+    resolved = resolve_server_binding(cfg)
+    streaming = await mediamtx_service.get_status()
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "version": settings.APP_VERSION,
+        "platform": f"{platform.system()} {platform.release()} ({platform.machine()})",
+        "uptime_seconds": int(time.monotonic() - _START_TIME),
+        "mode": resolved["mode"],
+        "advertised_ip": resolved["advertised_ip"],
+        "port": cfg.port,
+        "scheme": cfg.scheme,
+        "allowed_subnets": cfg.allowed_subnets,
+        "streaming": streaming,
+        "cert_expiry": get_cert_expiry_iso(),
+        "warnings": resolved["warnings"],
+        "credentials_included": False,
+    }

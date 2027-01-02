@@ -14,7 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'offline-packages'
 CACHE = ROOT / '.build-cache'
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 ARCHIVES = {
     'mediamtx': (
         'https://github.com/bluenviron/mediamtx/releases/download/v1.12.3/mediamtx_v1.12.3_windows_amd64.zip',
@@ -99,7 +99,13 @@ def build(mode):
             if file.name != 'Build-Offline-Package.bat':
                 shutil.copy2(file, root)
         shutil.copy2(ROOT / 'server-config.ini', root / 'server-config.ini')
-        for doc_txt in ('NETWORK-SETUP.txt', 'THIN-CLIENT-SETUP.txt'):
+        for doc_txt in (
+            'NETWORK-SETUP.txt',
+            'THIN-CLIENT-SETUP.txt',
+            'OFFLINE-INSTALLATION-GUIDE.txt',
+            'CHANGE-SERVER-IP.txt',
+            'TROUBLESHOOTING.txt',
+        ):
             if (ROOT / doc_txt).exists():
                 shutil.copy2(ROOT / doc_txt, root / doc_txt)
         (root / 'certificates').mkdir(exist_ok=True)

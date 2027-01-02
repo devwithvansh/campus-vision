@@ -42,6 +42,7 @@ a = Analysis(
         'app.api.system',
         'app.api.stream_proxy',
         'app.api.auth_routes',
+        'app.api.client_preferences',
         'app.api.network',
         'app.core.network_config',
         'app.core.auth',

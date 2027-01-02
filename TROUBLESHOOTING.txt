@@ -1,0 +1,8 @@
+CAMPUS VISION — TROUBLESHOOTING
+================================
+
+- Port already in use: Run Configure-Network.bat -> [3] Change Application Port, or stop the conflicting program.
+- Bad network config / cannot reach server: Double-click Recover-Network.bat -> [1] Restore last-known-good or [2] Localhost-Only recovery mode.
+- Thin client certificate warning: Run Export-Client-Certificate.bat on server, copy CampusVision-RootCA-PUBLIC.crt to client, run Install-Client-Certificate.bat as Admin.
+- Firewall blocked: Right-click Configure-Firewall.bat -> Run as administrator.
+- Check logs: logs\launcher.log, logs\campus_vision.log, logs\mediamtx.log.

@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth_routes, cameras, groups, network, slideshows, stream_proxy, system, views
+from app.api import auth_routes, cameras, client_preferences, groups, network, slideshows, stream_proxy, system, views
 from app.core.auth import auth_is_required, extract_session_user, extract_ws_user, has_role
 from app.core.config import settings
 from app.core.network_config import is_client_ip_allowed, is_host_allowed, load_server_config, resolve_server_binding
@@ -120,6 +120,7 @@ async def lan_security_middleware(request, call_next):
 
 
 app.include_router(auth_routes.router)
+app.include_router(client_preferences.router)
 app.include_router(network.router)
 app.include_router(stream_proxy.router)
 app.include_router(cameras.router)

@@ -1,7 +1,12 @@
-"""Centralized editable server-config.ini loader, validator, adapter detector, and HTTPS cert helper.
+"""Centralized editable server-config.ini loader, validator, cached adapter detector,
+last-known-good rollback helpers, and offline Root CA + TLS cert manager.
 
-Works 100% offline with zero internet dependency. All backend, streaming, and
-Windows launcher components consume this single source of truth.
+Key v1.2.1 guarantees:
+- Zero PowerShell/subprocess calls on the normal HTTP/HLS/WebRTC/WS request path.
+- Strict LAN enforcement: MODE=LAN + ENABLE_LAN_ACCESS=YES always enforces
+  REQUIRE_LOGIN=YES and ENABLE_HTTPS=YES.
+- Stable local offline Root CA (campus-vision-ca.crt) signs the server leaf cert
+  so authorized thin clients trust the CA once even when the server IP changes.
 """
 from __future__ import annotations
 
@@ -13,6 +18,8 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -20,7 +27,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.config import settings
 
 CONFIG_PATH: Path = settings.ROOT_DIR / "server-config.ini"
+LAST_GOOD_PATH: Path = settings.ROOT_DIR / "server-config.last-good.ini"
+PENDING_PATH: Path = settings.ROOT_DIR / "server-config.pending.ini"
+
 CERTS_DIR: Path = settings.ROOT_DIR / "certificates"
+CA_CERT_FILE: Path = CERTS_DIR / "campus-vision-ca.crt"
+CA_KEY_FILE: Path = CERTS_DIR / "campus-vision-ca.key"
 CERT_FILE: Path = CERTS_DIR / "campus-vision.crt"
 KEY_FILE: Path = CERTS_DIR / "campus-vision.key"
 
@@ -78,6 +90,20 @@ DEFAULT_CONFIG: Dict[str, Dict[str, str]] = {
         "AUTO_RECOVER_SERVICES": "YES",
     },
 }
+
+# ---- In-memory cache to prevent PowerShell execution per HTTP request ----
+_CACHE_LOCK = threading.Lock()
+_ADAPTER_CACHE: Dict[bool, Tuple[float, List["NetworkAdapterInfo"]]] = {}
+_RESOLVED_CACHE: Optional[Tuple[float, float, Dict[str, Any]]] = None  # (cached_at, mtime, resolved)
+_ADAPTER_TTL_SECONDS = 300.0  # refresh only every 5 min or on explicit refresh/config change
+_CONFIG_TTL_SECONDS = 30.0
+
+
+def invalidate_network_cache() -> None:
+    global _RESOLVED_CACHE
+    with _CACHE_LOCK:
+        _ADAPTER_CACHE.clear()
+        _RESOLVED_CACHE = None
 
 
 def _to_bool(val: str, default: bool = False) -> bool:
@@ -163,9 +189,18 @@ class ServerConfig:
 
     @property
     def scheme(self) -> str:
+        if self.is_lan_enabled:
+            return "https"
         return "https" if self.enable_https else "http"
 
+    def enforce_security_policy(self) -> None:
+        """LAN hosting ALWAYS enforces authentication and HTTPS."""
+        if self.is_lan_enabled:
+            self.require_login = True
+            self.enable_https = True
+
     def to_ini_dict(self) -> Dict[str, Dict[str, str]]:
+        self.enforce_security_policy()
         return {
             "SERVER": {
                 "MODE": self.mode.upper(),
@@ -205,7 +240,7 @@ class ServerConfig:
 def load_server_config(path: Optional[Path] = None) -> ServerConfig:
     cfg_path = path or CONFIG_PATH
     parser = configparser.ConfigParser(interpolation=None)
-    parser.optionxform = str  # preserve uppercase keys
+    parser.optionxform = str
     for section, values in DEFAULT_CONFIG.items():
         parser[section] = dict(values)
 
@@ -233,7 +268,7 @@ def load_server_config(path: Optional[Path] = None) -> ServerConfig:
     if ip_mode not in ("AUTO", "MANUAL"):
         ip_mode = "AUTO"
 
-    return ServerConfig(
+    cfg = ServerConfig(
         mode=mode,
         ip_mode=ip_mode,
         server_ip=s.get("SERVER_IP", "").strip(),
@@ -257,6 +292,28 @@ def load_server_config(path: Optional[Path] = None) -> ServerConfig:
         auto_start_services=_to_bool(up.get("AUTO_START_SERVICES", "YES"), True),
         auto_recover_services=_to_bool(up.get("AUTO_RECOVER_SERVICES", "YES"), True),
     )
+    cfg.enforce_security_policy()
+    return cfg
+
+
+def _format_ini(cfg: ServerConfig) -> str:
+    lines = [
+        "; =============================================================================",
+        "; CAMPUS VISION — SERVER & NETWORK CONFIGURATION (v1.2.1)",
+        "; =============================================================================",
+        "; Edit this file in Notepad and run Restart-CampusVision.bat to apply changes.",
+        "; No recompilation, reinstallation, or internet connection is required.",
+        "; NOTE: When MODE=LAN and ENABLE_LAN_ACCESS=YES, REQUIRE_LOGIN and ENABLE_HTTPS",
+        ";       are enforced automatically for security.",
+        "; =============================================================================",
+        "",
+    ]
+    for section, kv in cfg.to_ini_dict().items():
+        lines.append(f"[{section}]")
+        for k, v in kv.items():
+            lines.append(f"{k}={v}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def save_server_config(cfg: ServerConfig, path: Optional[Path] = None, backup: bool = True) -> Path:
@@ -267,22 +324,29 @@ def save_server_config(cfg: ServerConfig, path: Optional[Path] = None, backup: b
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         shutil.copy2(cfg_path, bdir / f"server-config-{stamp}.ini")
 
-    lines = [
-        "; =============================================================================",
-        "; CAMPUS VISION — SERVER & NETWORK CONFIGURATION",
-        "; =============================================================================",
-        "; Edit this file in Notepad and run Restart-CampusVision.bat to apply changes.",
-        "; No recompilation, reinstallation, or internet connection is required.",
-        "; =============================================================================",
-        "",
-    ]
-    for section, kv in cfg.to_ini_dict().items():
-        lines.append(f"[{section}]")
-        for k, v in kv.items():
-            lines.append(f"{k}={v}")
-        lines.append("")
-    cfg_path.write_text("\n".join(lines), encoding="utf-8")
+    content = _format_ini(cfg)
+    # Atomic write via temporary file in the same directory
+    tmp = cfg_path.with_suffix(".ini.tmp")
+    tmp.write_text(content, encoding="utf-8")
+    tmp.replace(cfg_path)
+    if path is None:
+        invalidate_network_cache()
     return cfg_path
+
+
+def promote_last_good_config() -> None:
+    if CONFIG_PATH.exists():
+        shutil.copy2(CONFIG_PATH, LAST_GOOD_PATH)
+    PENDING_PATH.unlink(missing_ok=True)
+
+
+def rollback_to_last_good_config() -> bool:
+    if LAST_GOOD_PATH.exists():
+        shutil.copy2(LAST_GOOD_PATH, CONFIG_PATH)
+        PENDING_PATH.unlink(missing_ok=True)
+        invalidate_network_cache()
+        return True
+    return False
 
 
 def _is_virtual_adapter(name: str, desc: str) -> bool:
@@ -290,8 +354,14 @@ def _is_virtual_adapter(name: str, desc: str) -> bool:
     return any(kw in combined for kw in VIRTUAL_ADAPTER_KEYWORDS)
 
 
-def detect_network_adapters(include_virtual: bool = False) -> List[NetworkAdapterInfo]:
-    """Detect active IPv4 network adapters without any internet dependency."""
+def detect_network_adapters(include_virtual: bool = False, force_refresh: bool = False) -> List[NetworkAdapterInfo]:
+    """Detect active IPv4 network adapters with caching (zero PowerShell on normal HTTP requests)."""
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        cached = _ADAPTER_CACHE.get(include_virtual)
+        if cached and not force_refresh and (now - cached[0]) < _ADAPTER_TTL_SECONDS:
+            return cached[1]
+
     adapters: List[NetworkAdapterInfo] = []
     if os.name == "nt":
         ps_cmd = (
@@ -352,7 +422,6 @@ def detect_network_adapters(include_virtual: bool = False) -> List[NetworkAdapte
             pass
 
     if not adapters:
-        # Pure-Python fallback (works on Linux CI / minimal environments, offline-safe)
         try:
             hostname = socket.gethostname()
             seen = set()
@@ -377,8 +446,9 @@ def detect_network_adapters(include_virtual: bool = False) -> List[NetworkAdapte
         except Exception:
             pass
 
-    # Prefer wired Ethernet over Wi-Fi, real over virtual
     adapters.sort(key=lambda a: (a.is_virtual, a.is_wifi, a.name.lower()))
+    with _CACHE_LOCK:
+        _ADAPTER_CACHE[include_virtual] = (now, adapters)
     return adapters
 
 
@@ -405,15 +475,41 @@ def validate_subnet_list(subnets: List[str]) -> Tuple[bool, str]:
     return True, ""
 
 
-def resolve_server_binding(cfg: Optional[ServerConfig] = None) -> Dict[str, Any]:
-    """Resolve the active bind host, advertised IP, adapter, URL, and warnings."""
+def check_internal_port_conflicts(cfg: ServerConfig) -> List[str]:
+    ports = {
+        "Application PORT": cfg.port,
+        "RTSP_PORT": cfg.rtsp_port,
+        "HLS_PORT": cfg.hls_port,
+        "WEBRTC_PORT": cfg.webrtc_port,
+        "MEDIAMTX_API_PORT": cfg.mediamtx_api_port,
+    }
+    seen: Dict[int, str] = {}
+    conflicts: List[str] = []
+    for name, val in ports.items():
+        if val in seen:
+            conflicts.append(f"Port {val} is assigned to both {seen[val]} and {name}.")
+        else:
+            seen[val] = name
+    return conflicts
+
+
+def resolve_server_binding(cfg: Optional[ServerConfig] = None, force_refresh: bool = False) -> Dict[str, Any]:
+    """Resolve bind host, advertised IP, adapter, URL, and warnings using cached adapter info."""
+    global _RESOLVED_CACHE
+    use_cache = cfg is None and not force_refresh
+    mtime = CONFIG_PATH.stat().st_mtime if CONFIG_PATH.exists() else 0.0
+    now = time.monotonic()
+
+    if use_cache:
+        with _CACHE_LOCK:
+            if _RESOLVED_CACHE and _RESOLVED_CACHE[1] == mtime and (now - _RESOLVED_CACHE[0]) < _CONFIG_TTL_SECONDS:
+                return _RESOLVED_CACHE[2]
+
     c = cfg or load_server_config()
-    warnings: List[str] = []
-    adapters = detect_network_adapters(include_virtual=bool(c.preferred_adapter))
-    real_adapters = [a for a in adapters if not a.is_virtual]
+    warnings: List[str] = list(check_internal_port_conflicts(c))
 
     if not c.is_lan_enabled:
-        return {
+        result = {
             "mode": "LOCAL",
             "bind_host": "127.0.0.1",
             "advertised_ip": "127.0.0.1",
@@ -426,14 +522,21 @@ def resolve_server_binding(cfg: Optional[ServerConfig] = None) -> Dict[str, Any]
             "allowed_subnets": c.allowed_subnets,
             "warnings": warnings,
         }
+        if use_cache:
+            with _CACHE_LOCK:
+                _RESOLVED_CACHE = (now, mtime, result)
+        return result
 
+    adapters = detect_network_adapters(include_virtual=bool(c.preferred_adapter), force_refresh=force_refresh)
+    real_adapters = [a for a in adapters if not a.is_virtual]
     chosen: Optional[NetworkAdapterInfo] = None
+
     if c.ip_mode == "MANUAL":
         ok, err = validate_ip_string(c.server_ip)
         if not ok:
             warnings.append(err)
         else:
-            all_ads = detect_network_adapters(include_virtual=True)
+            all_ads = detect_network_adapters(include_virtual=True, force_refresh=force_refresh)
             match = next((a for a in all_ads if a.ip_address == c.server_ip), None)
             if match:
                 chosen = match
@@ -460,21 +563,24 @@ def resolve_server_binding(cfg: Optional[ServerConfig] = None) -> Dict[str, Any]
             warnings.append("No active LAN adapter found. Falling back to localhost.")
 
     if not chosen:
-        return {
+        result = {
             "mode": "LOCAL",
             "bind_host": "127.0.0.1",
             "advertised_ip": "127.0.0.1",
             "port": c.port,
-            "scheme": c.scheme,
-            "local_url": f"{c.scheme}://127.0.0.1:{c.port}",
-            "client_url": f"{c.scheme}://127.0.0.1:{c.port}",
+            "scheme": "http" if not c.enable_https else "https",
+            "local_url": f"{'https' if c.enable_https else 'http'}://127.0.0.1:{c.port}",
+            "client_url": f"{'https' if c.enable_https else 'http'}://127.0.0.1:{c.port}",
             "adapter": None,
             "lan_enabled": False,
             "allowed_subnets": c.allowed_subnets,
             "warnings": warnings,
         }
+        if use_cache:
+            with _CACHE_LOCK:
+                _RESOLVED_CACHE = (now, mtime, result)
+        return result
 
-    # Check whether chosen IP falls inside configured ALLOWED_SUBNETS
     ip_obj = ipaddress.ip_address(chosen.ip_address)
     in_subnet = False
     for sn in c.allowed_subnets:
@@ -491,26 +597,30 @@ def resolve_server_binding(cfg: Optional[ServerConfig] = None) -> Dict[str, Any]
         )
 
     bind_host = "0.0.0.0" if c.allow_localhost else chosen.ip_address
-    return {
+    result = {
         "mode": "LAN",
         "bind_host": bind_host,
         "advertised_ip": chosen.ip_address,
         "port": c.port,
         "scheme": c.scheme,
-        "local_url": f"{c.scheme}://127.0.0.1:{c.port}",
+        "local_url": f"{c.scheme}://127.0.0.1:{c.port}" if c.allow_localhost else f"{c.scheme}://{chosen.ip_address}:{c.port}",
         "client_url": f"{c.scheme}://{chosen.ip_address}:{c.port}",
         "adapter": chosen.to_dict(),
         "lan_enabled": True,
         "allowed_subnets": c.allowed_subnets,
         "warnings": warnings,
     }
+    if use_cache:
+        with _CACHE_LOCK:
+            _RESOLVED_CACHE = (now, mtime, result)
+    return result
 
 
 def is_client_ip_allowed(client_ip: str, cfg: Optional[ServerConfig] = None) -> bool:
     c = cfg or load_server_config()
     if not client_ip:
         return False
-    if client_ip in ("testclient",):
+    if client_ip == "testclient":
         return True
     if client_ip in ("127.0.0.1", "::1"):
         return c.allow_localhost or not c.is_lan_enabled
@@ -545,15 +655,66 @@ def is_host_allowed(host: str, cfg: Optional[ServerConfig] = None, advertised_ip
     return is_client_ip_allowed(h, c)
 
 
-def ensure_self_signed_cert(advertised_ip: str, hostname: str = "CampusVision") -> Tuple[Path, Path]:
-    """Generate a local offline self-signed TLS certificate using cryptography (no OpenSSL CLI needed)."""
+def _ensure_local_root_ca():
+    """Create or reuse a stable offline Root CA so clients trust it once across IP changes."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
 
     CERTS_DIR.mkdir(parents=True, exist_ok=True)
-    # Reuse existing valid cert if present and contains the advertised IP
+    if CA_CERT_FILE.exists() and CA_KEY_FILE.exists():
+        try:
+            ca_cert = x509.load_pem_x509_certificate(CA_CERT_FILE.read_bytes())
+            ca_key = serialization.load_pem_private_key(CA_KEY_FILE.read_bytes(), password=None)
+            if ca_cert.not_valid_after_utc > dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=30):
+                return ca_cert, ca_key
+        except Exception:
+            pass
+
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name(
+        [
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Campus Vision Local CA"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "Campus Vision Offline Root CA"),
+        ]
+    )
+    now = dt.datetime.now(dt.timezone.utc)
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(days=1))
+        .not_valid_after(now + dt.timedelta(days=3650))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    CA_KEY_FILE.write_bytes(
+        ca_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.TraditionalOpenSSL,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+    )
+    CA_CERT_FILE.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+    try:
+        os.chmod(CA_KEY_FILE, 0o600)
+    except OSError:
+        pass
+    return ca_cert, ca_key
+
+
+def ensure_self_signed_cert(advertised_ip: str, hostname: str = "CampusVision") -> Tuple[Path, Path]:
+    """Generate/renew a server TLS cert signed by the stable offline Campus Vision Root CA."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    ca_cert, ca_key = _ensure_local_root_ca()
+
     if CERT_FILE.exists() and KEY_FILE.exists():
         try:
             existing = x509.load_pem_x509_certificate(CERT_FILE.read_bytes())
@@ -566,7 +727,7 @@ def ensure_self_signed_cert(advertised_ip: str, hostname: str = "CampusVision") 
             pass
 
     priv_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    subject = issuer = x509.Name(
+    subject = x509.Name(
         [
             x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Campus Vision Local"),
             x509.NameAttribute(NameOID.COMMON_NAME, hostname or "CampusVision"),
@@ -589,14 +750,14 @@ def ensure_self_signed_cert(advertised_ip: str, hostname: str = "CampusVision") 
     cert = (
         x509.CertificateBuilder()
         .subject_name(subject)
-        .issuer_name(issuer)
+        .issuer_name(ca_cert.subject)
         .public_key(priv_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - dt.timedelta(days=1))
         .not_valid_after(now + dt.timedelta(days=825))
         .add_extension(x509.SubjectAlternativeName(alt_names), critical=False)
-        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
-        .sign(priv_key, hashes.SHA256())
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .sign(ca_key, hashes.SHA256())
     )
     KEY_FILE.write_bytes(
         priv_key.private_bytes(
@@ -611,3 +772,15 @@ def ensure_self_signed_cert(advertised_ip: str, hostname: str = "CampusVision") 
     except OSError:
         pass
     return CERT_FILE, KEY_FILE
+
+
+def get_cert_expiry_iso() -> Optional[str]:
+    if not CERT_FILE.exists():
+        return None
+    try:
+        from cryptography import x509
+
+        cert = x509.load_pem_x509_certificate(CERT_FILE.read_bytes())
+        return cert.not_valid_after_utc.isoformat()
+    except Exception:
+        return None

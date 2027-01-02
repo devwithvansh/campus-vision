@@ -1,0 +1,11 @@
+CAMPUS VISION v1.2.1 — OFFLINE INSTALLATION GUIDE
+===================================================
+
+1. Transfer CampusVision-Fresh-LAN-v1.2.1-x64.zip via pen drive or CD.
+2. Extract to any writable directory (e.g. D:\CampusVision\).
+3. Double-click Configure-Network.bat to configure LAN hosting, IP, port, and authorized subnet.
+   (Example: Server IP 192.168.10.50, Port 8080, Subnet 192.168.10.0/24)
+4. Run Configure-Firewall.bat as Administrator to create scoped firewall rules.
+5. Double-click Start-CampusVision.bat.
+6. Complete first-time Super Admin setup in the browser.
+7. Export the public CA certificate with Export-Client-Certificate.bat and install it on thin clients using Install-Client-Certificate.bat.
