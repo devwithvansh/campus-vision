@@ -14,7 +14,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'offline-packages'
 CACHE = ROOT / '.build-cache'
-VERSION = '1.2.1'
+VERSION = '1.2.2'
+REQUIRED_UI_FILES = (
+    'application/frontend/index.html',
+    'application/frontend/logo.svg',
+    'application/frontend/ridge.svg',
+    'application/frontend/checkpoint.webp',
+)
 ARCHIVES = {
     'mediamtx': (
         'https://github.com/bluenviron/mediamtx/releases/download/v1.12.3/mediamtx_v1.12.3_windows_amd64.zip',
@@ -32,6 +38,30 @@ ARCHIVES = {
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def git_commit_sha():
+    try:
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=str(ROOT), text=True).strip()
+    except Exception:
+        return 'unknown'
+
+
+def validate_ui_bundle(root: Path):
+    for rel in REQUIRED_UI_FILES:
+        p = root / rel
+        if not p.is_file() or p.stat().st_size == 0:
+            raise ValueError(f'Missing required UI asset in package: {rel}')
+    html = (root / 'application/frontend/index.html').read_text(encoding='utf-8', errors='ignore')
+    if 'chakra' not in html.lower():
+        raise ValueError('Packaged index.html does not contain Chakra SRE Campus View branding!')
+    assets = root / 'application/frontend/assets'
+    if not any(assets.glob('*.js')):
+        raise ValueError('Missing compiled JS bundle in application/frontend/assets/')
+    if not any(assets.glob('*.css')):
+        raise ValueError('Missing compiled CSS bundle in application/frontend/assets/')
+    if not any(assets.glob('*.woff2')):
+        raise ValueError('Missing bundled local .woff2 fonts in application/frontend/assets/')
 
 
 def engines(stage):
@@ -72,8 +102,9 @@ def verify(archive):
             if digest(root / file) != checksum:
                 raise ValueError(file)
         assert (root / 'server-config.ini').is_file(), 'Missing editable server-config.ini'
+        validate_ui_bundle(root)
         run(root / 'application/CampusVision-Server.exe', 'verify', cwd=root)
-        print('Verified extracted ZIP:', archive)
+        print('Verified extracted ZIP (UI + streaming + API):', archive)
 
 
 def build(mode):
@@ -85,6 +116,10 @@ def build(mode):
         for archive in archives:
             verify(archive)
         return
+    # Always perform a completely clean frontend production build (never reuse stale dist)
+    dist_dir = ROOT / 'frontend' / 'dist'
+    if dist_dir.exists():
+        shutil.rmtree(dist_dir)
     run('npm.cmd', 'ci', '--prefer-offline', '--no-audit', cwd=ROOT / 'frontend')
     for script in ('test', 'build'):
         run('npm.cmd', 'run', script, cwd=ROOT / 'frontend')
@@ -95,6 +130,7 @@ def build(mode):
         app = root / 'application'
         shutil.copytree(ROOT / 'backend/dist/CampusVision-Server', app)
         shutil.copytree(ROOT / 'frontend/dist', app / 'frontend')
+        validate_ui_bundle(root)
         for file in ROOT.glob('*.bat'):
             if file.name != 'Build-Offline-Package.bat':
                 shutil.copy2(file, root)
@@ -117,6 +153,7 @@ def build(mode):
         manifest = dict(
             version=VERSION,
             mode=mode,
+            source_commit=git_commit_sha(),
             mutable_files=mutable,
             files={
                 p.relative_to(root).as_posix(): digest(p)

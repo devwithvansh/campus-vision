@@ -31,7 +31,7 @@ jobs:
           python deployment/scripts/acceptance.py "Browser smoke/CampusVision"
       - uses: actions/upload-artifact@v4
         with:
-          name: CampusVision-Fresh-LAN-v1.2.1-x64
+          name: CampusVision-Fresh-LAN-v1.2.2-x64
           path: |
             offline-packages/CampusVision-Fresh-LAN-*.zip
             offline-packages/CampusVision-Fresh-LAN-*.sha256
@@ -39,7 +39,7 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: CampusVision-Update-LAN-v1.2.1-x64
+          name: CampusVision-Update-LAN-v1.2.2-x64
           path: |
             offline-packages/CampusVision-Update-LAN-*.zip
             offline-packages/CampusVision-Update-LAN-*.sha256

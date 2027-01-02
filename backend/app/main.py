@@ -195,7 +195,10 @@ if dist_dir.exists() and (dist_dir / "index.html").exists():
         candidate = (dist_dir / full_path).resolve()
         if str(candidate).startswith(str(dist_dir.resolve())) and candidate.is_file():
             return FileResponse(str(candidate))
-        return FileResponse(str(dist_dir / "index.html"))
+        return FileResponse(
+            str(dist_dir / "index.html"),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+        )
 else:
     @app.get("/")
     async def root_info():
